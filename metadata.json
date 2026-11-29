@@ -1,0 +1,6 @@
+{
+  "name": "Tetra Cipher",
+  "description": "Classical cryptography workbench and puzzle game with an interactive 3D tetrahedron hub and 12 historical ciphers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

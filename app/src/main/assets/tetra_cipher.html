@@ -1,0 +1,4487 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>TETRA // CIPHER — Classical Cryptography Workbench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --hub-bg: #11100e;
+    --hub-bg-2: #1c1915;
+    --hub-gold: #d6b26a;
+    --hub-gold-dim: #8c703c;
+    --hub-ink: #f4efe6;
+    --hub-muted: #a69c8b;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+    /* Dynamic workspace theme vars (overridden by data-era) */
+    --bg: #f2ece1;
+    --surface: #e8decb;
+    --surface-2: #dfd2b9;
+    --ink: #1e1915;
+    --muted: #65594c;
+    --accent: #8a5a2b;
+    --accent-2: #3d6b5e;
+    --accent-ink: #fffaf0;
+    --border: rgba(30, 25, 21, 0.18);
+    --shadow: 0 10px 30px rgba(17, 14, 10, 0.12);
+    --font-display: 'Cinzel', Georgia, serif;
+    --font-ui: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Space Mono', ui-monospace, monospace;
+    --radius: 12px;
+  }
+
+  [data-era="imperial"] {
+    --bg: #f2ece1;
+    --surface: #eae0ce;
+    --surface-2: #dfd2ba;
+    --ink: #201a15;
+    --muted: #66584b;
+    --accent: #8a5a2b;
+    --accent-2: #366356;
+    --accent-ink: #fffaf0;
+    --border: rgba(94, 65, 34, 0.22);
+    --font-display: 'Cinzel', Georgia, serif;
+  }
+
+  [data-era="shadows"] {
+    --bg: #f3ead7;
+    --surface: #eadcc0;
+    --surface-2: #e0cea9;
+    --ink: #261b14;
+    --muted: #6b5446;
+    --accent: #9b2928;
+    --accent-2: #3d312a;
+    --accent-ink: #fff6ed;
+    --border: rgba(61, 49, 42, 0.22);
+    --font-display: 'Playfair Display', Georgia, serif;
+  }
+
+  [data-era="courts"] {
+    --bg: #0c261e;
+    --surface: #13362b;
+    --surface-2: #194537;
+    --ink: #f4eedc;
+    --muted: #a6c0b3;
+    --accent: #d4af37;
+    --accent-2: #62b693;
+    --accent-ink: #111f1a;
+    --border: rgba(212, 175, 55, 0.26);
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    --font-display: 'Playfair Display', Georgia, serif;
+  }
+
+  [data-era="patterns"] {
+    --bg: #f4f1ea;
+    --surface: #eae5da;
+    --surface-2: #ddd6c7;
+    --ink: #191918;
+    --muted: #5a5853;
+    --accent: #1f1f1d;
+    --accent-2: #c43b2d;
+    --accent-ink: #f7f5ef;
+    --border: rgba(25, 25, 24, 0.22);
+    --font-display: 'Courier Prime', ui-monospace, monospace;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--hub-bg);
+    color: var(--hub-ink);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ==================== HUB VIEW ==================== */
+  #hub-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background:
+      radial-gradient(circle at 50% 44%, rgba(214, 178, 106, 0.13) 0%, rgba(17, 16, 14, 0.96) 62%, #0a0908 100%);
+    transition: opacity 0.4s ease, visibility 0.4s ease;
+    z-index: 10;
+  }
+
+  #hub-screen.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .hub-topbar {
+    position: relative;
+    z-index: 35;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: calc(12px + var(--safe-top)) 20px 10px;
+    pointer-events: none;
+  }
+
+  .hub-topbar-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .hub-brand {
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .hub-title {
+    font-family: 'Cinzel', Georgia, serif;
+    font-size: clamp(18px, 3vw, 26px);
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    color: var(--hub-gold);
+    margin: 0;
+  }
+
+  .hub-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--hub-muted);
+    text-transform: uppercase;
+  }
+
+  .hub-stats-pill {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(214, 178, 106, 0.3);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--hub-gold);
+    backdrop-filter: blur(8px);
+    flex-shrink: 0;
+  }
+
+  .hub-search-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    pointer-events: auto;
+  }
+
+  .hub-scan-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 13px;
+    border-radius: 12px;
+    background: rgba(214, 178, 106, 0.14);
+    border: 1px solid rgba(214, 178, 106, 0.45);
+    color: var(--hub-gold);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+    backdrop-filter: blur(10px);
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+  }
+
+  .hub-scan-btn:hover,
+  .hub-scan-btn:focus-visible {
+    background: rgba(214, 178, 106, 0.24);
+    border-color: var(--hub-gold);
+    outline: none;
+  }
+
+  .hub-scan-btn:active {
+    transform: scale(0.97);
+  }
+
+  .hub-search-box {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(214, 178, 106, 0.32);
+    backdrop-filter: blur(10px);
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+
+  .hub-search-box:focus-within {
+    border-color: var(--hub-gold);
+    background: rgba(255, 255, 255, 0.09);
+  }
+
+  .hub-search-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    color: var(--hub-ink);
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 14px;
+    outline: none;
+    padding: 8px 0;
+  }
+
+  .hub-search-input::placeholder {
+    color: var(--hub-muted);
+  }
+
+  .hub-search-clear {
+    min-width: 34px;
+    min-height: 34px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--hub-muted);
+    font-size: 15px;
+    cursor: pointer;
+    display: none;
+    place-items: center;
+  }
+
+  .hub-search-clear.visible {
+    display: grid;
+  }
+
+  .hub-search-clear:hover {
+    color: var(--hub-gold);
+    background: rgba(214, 178, 106, 0.14);
+  }
+
+  .hub-search-results {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: 52vh;
+    overflow-y: auto;
+    border-radius: 14px;
+    background: rgba(18, 16, 13, 0.96);
+    border: 1.5px solid rgba(214, 178, 106, 0.45);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(16px);
+    padding: 6px;
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+    z-index: 60;
+  }
+
+  .hub-search-results.open {
+    display: flex;
+  }
+
+  .search-result-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--hub-ink);
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+
+  .search-result-btn:hover, .search-result-btn:focus-visible {
+    background: rgba(214, 178, 106, 0.14);
+    border-color: rgba(214, 178, 106, 0.5);
+    outline: none;
+  }
+
+  .search-result-badge {
+    min-width: 34px;
+    height: 30px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    background: rgba(214, 178, 106, 0.15);
+    border: 1px solid rgba(214, 178, 106, 0.4);
+    color: var(--hub-gold);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .search-empty {
+    padding: 14px;
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--hub-muted);
+  }
+
+  #hub-canvas-wrap {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  #hub-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+  }
+
+  #hub-canvas:active {
+    cursor: grabbing;
+  }
+
+  /* Engraved hover tooltip */
+  #hub-hover-label {
+    position: absolute;
+    left: 50%;
+    top: 16px;
+    transform: translateX(-50%) translateY(-6px);
+    padding: 8px 18px;
+    border-radius: 999px;
+    background: rgba(17, 16, 14, 0.85);
+    border: 1px solid rgba(214, 178, 106, 0.45);
+    color: var(--hub-gold);
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+    z-index: 25;
+  }
+
+  #hub-hover-label.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Zoomed Face Overlay (3 selectable sub-zones) */
+  #face-zoom-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    pointer-events: none;
+    opacity: 0;
+    transform: scale(0.92);
+    transition: opacity 0.38s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+    z-index: 30;
+  }
+
+  #face-zoom-overlay.active {
+    opacity: 1;
+    transform: scale(1);
+    pointer-events: auto;
+  }
+
+  .face-zoom-card {
+    width: min(560px, 94vw);
+    border-radius: 18px;
+    padding: 22px 20px 20px;
+    background: rgba(18, 16, 13, 0.86);
+    border: 1.5px solid rgba(214, 178, 106, 0.45);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(14px);
+    color: var(--hub-ink);
+  }
+
+  .face-zoom-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid rgba(214, 178, 106, 0.2);
+    padding-bottom: 12px;
+  }
+
+  .face-zoom-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--hub-gold);
+    margin-bottom: 4px;
+  }
+
+  .face-zoom-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(20px, 3.6vw, 26px);
+    font-weight: 700;
+    margin: 0;
+    color: #fff8eb;
+  }
+
+  .face-zoom-back-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(214, 178, 106, 0.4);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--hub-gold);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .face-zoom-back-btn:hover {
+    background: rgba(214, 178, 106, 0.16);
+  }
+
+  .cipher-subzones {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .subzone-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    min-height: 62px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--hub-ink);
+    text-align: left;
+    cursor: pointer;
+    transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  }
+
+  .subzone-btn:hover, .subzone-btn:focus-visible {
+    transform: translateY(-2px);
+    background: rgba(214, 178, 106, 0.14);
+    border-color: var(--hub-gold);
+    outline: none;
+  }
+
+  .subzone-num {
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    background: rgba(214, 178, 106, 0.16);
+    border: 1px solid rgba(214, 178, 106, 0.45);
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--hub-gold);
+    flex-shrink: 0;
+  }
+
+  .subzone-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .subzone-name {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 3px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .subzone-desc {
+    font-size: 13px;
+    color: var(--hub-muted);
+    margin: 0;
+    line-height: 1.35;
+  }
+
+  .solved-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(82, 183, 136, 0.2);
+    border: 1px solid rgba(82, 183, 136, 0.55);
+    color: #8ce0b3;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  /* Bottom Face Quick Bar */
+  .hub-bottombar {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px calc(14px + var(--safe-bottom));
+  }
+
+  .hub-hint-line {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--hub-muted);
+    text-align: center;
+    letter-spacing: 0.04em;
+  }
+
+  .hub-face-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .face-pill {
+    min-height: 40px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(214, 178, 106, 0.28);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--hub-ink);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .face-pill:hover, .face-pill.active {
+    background: rgba(214, 178, 106, 0.2);
+    border-color: var(--hub-gold);
+    color: var(--hub-gold);
+  }
+
+  /* ==================== 700ms THEMATIC TRANSITION OVERLAY ==================== */
+  #transition-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  #transition-overlay.active {
+    display: flex;
+  }
+
+  .trans-iris {
+    width: 160vmax;
+    height: 160vmax;
+    border-radius: 50%;
+    border: 40px solid #8a5a2b;
+    background: radial-gradient(circle, transparent 10%, #241b12 45%, #15100b 100%);
+    animation: irisAnim 0.7s cubic-bezier(0.55, 0.05, 0.35, 0.95) forwards;
+  }
+
+  @keyframes irisAnim {
+    0% { transform: scale(1.2) rotate(0deg); opacity: 0; }
+    45% { transform: scale(0.08) rotate(120deg); opacity: 1; }
+    100% { transform: scale(1.4) rotate(240deg); opacity: 0; }
+  }
+
+  .trans-vellum {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #f3ead7 0%, #dfc9a2 50%, #9b2928 100%);
+    animation: vellumAnim 0.7s ease-in-out forwards;
+  }
+
+  @keyframes vellumAnim {
+    0% { clip-path: polygon(50% 50%, 50% 50%, 50% 50%, 50% 50%); opacity: 0.8; }
+    50% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); opacity: 1; }
+    100% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); opacity: 0; }
+  }
+
+  .trans-ledger {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .trans-ledger > div {
+    background: #0c261e;
+    border-right: 3px solid #d4af37;
+    border-left: 3px solid #d4af37;
+    animation: ledgerAnim 0.7s cubic-bezier(0.7, 0, 0.3, 1) forwards;
+  }
+
+  @keyframes ledgerAnim {
+    0% { transform: scaleX(0); opacity: 1; }
+    45% { transform: scaleX(1); opacity: 1; }
+    100% { transform: scaleX(0); opacity: 0; }
+  }
+
+  .trans-flaps {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 2px;
+    background: #141413;
+    animation: flapsFade 0.7s ease forwards;
+  }
+
+  .trans-flap-cell {
+    background: #e9e4d9;
+    border: 1px solid #30302d;
+    display: grid;
+    place-items: center;
+    font-family: 'Courier Prime', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    color: #1c1c1a;
+    animation: flapSpin 0.45s ease-in-out;
+  }
+
+  @keyframes flapSpin {
+    0% { transform: rotateX(0deg); }
+    50% { transform: rotateX(90deg); background: #262624; color: #f4f1ea; }
+    100% { transform: rotateX(0deg); }
+  }
+
+  @keyframes flapsFade {
+    0% { opacity: 0; }
+    35% { opacity: 1; }
+    75% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* ==================== WORKSPACE SHELL ==================== */
+  #workspace-screen {
+    position: fixed;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    background: var(--bg);
+    color: var(--ink);
+    z-index: 40;
+    overflow: hidden;
+  }
+
+  #workspace-screen.active {
+    display: flex;
+  }
+
+  .ws-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: calc(10px + var(--safe-top)) 16px 10px;
+    background: var(--surface);
+    border-bottom: 1.5px solid var(--border);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    z-index: 5;
+  }
+
+  .ws-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  #mini-tetra-btn {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border-radius: 12px;
+    border: 1.5px solid var(--border);
+    background: #14120f;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+
+  #mini-tetra-btn:hover {
+    transform: scale(1.06);
+    border-color: var(--accent);
+  }
+
+  #mini-tetra-canvas {
+    width: 48px;
+    height: 48px;
+    display: block;
+  }
+
+  .ws-title-group {
+    min-width: 0;
+  }
+
+  .ws-breadcrumb {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .ws-title {
+    font-family: var(--font-display);
+    font-size: clamp(17px, 2.8vw, 23px);
+    font-weight: 700;
+    margin: 0;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ws-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .seg-group {
+    display: inline-flex;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .seg-btn {
+    min-height: 36px;
+    padding: 5px 11px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  .seg-btn.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  .action-btn {
+    min-height: 42px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--accent);
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.12s;
+  }
+
+  .action-btn:hover {
+    opacity: 0.92;
+  }
+
+  .action-btn:active {
+    transform: scale(0.98);
+  }
+
+  .action-btn.ghost {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--border);
+  }
+
+  .action-btn.ghost:hover {
+    background: var(--surface-2);
+  }
+
+  /* Main scrollable workspace content */
+  .ws-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 16px calc(28px + var(--safe-bottom));
+    user-select: text;
+  }
+
+  .ws-container {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  /* Sample Mystery Banner */
+  .mystery-banner {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1.5px solid var(--accent);
+    box-shadow: var(--shadow);
+  }
+
+  .mystery-banner.visible {
+    display: flex;
+  }
+
+  .mystery-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .mystery-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 16px;
+    margin: 0;
+  }
+
+  .mystery-story {
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  .mystery-solved-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #236c48;
+    color: #f3fff8;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* Two-Column IO + Interactive Mechanics Grid */
+  .ws-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  @media (min-width: 860px) {
+    .ws-grid {
+      grid-template-columns: 1.05fr 1fr;
+      align-items: start;
+    }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .panel-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin: 0;
+    text-transform: uppercase;
+  }
+
+  .panel-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  textarea.cipher-box, input.cipher-input {
+    width: 100%;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 12px;
+    resize: vertical;
+  }
+
+  textarea.cipher-box {
+    min-height: 98px;
+  }
+
+  textarea.cipher-box:focus, input.cipher-input:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .output-box {
+    min-height: 90px;
+    border-radius: 10px;
+    border: 1.5px dashed var(--border);
+    background: var(--bg);
+    padding: 12px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.55;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+
+  .io-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Explorer Clue Strip */
+  .explorer-clue {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border-left: 4px solid var(--accent-2);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .explorer-clue strong {
+    font-family: var(--font-mono);
+    color: var(--accent);
+  }
+
+  /* Cryptanalyst Panel */
+  .cryptanalyst-panel {
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .cryptanalyst-panel.visible {
+    display: flex;
+  }
+
+  .freq-chart {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 120px;
+    padding: 10px 6px 4px;
+    background: var(--bg);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+  }
+
+  .freq-col {
+    flex: 1;
+    min-width: 16px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .freq-bars {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 1px;
+  }
+
+  .freq-bar-eng {
+    width: 45%;
+    background: var(--muted);
+    opacity: 0.35;
+    border-radius: 2px 2px 0 0;
+  }
+
+  .freq-bar-cip {
+    width: 45%;
+    background: var(--accent);
+    border-radius: 2px 2px 0 0;
+    transition: height 0.2s ease;
+  }
+
+  .freq-lbl {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+  }
+
+  .stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .stat-chip {
+    flex: 1;
+    min-width: 130px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .stat-chip span {
+    display: block;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  /* Cipher-specific control styles */
+  .control-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+
+  .stepper button {
+    min-width: 42px;
+    min-height: 42px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .stepper button:hover {
+    background: var(--surface-2);
+  }
+
+  .stepper .val {
+    min-width: 44px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  /* Grids (Polybius, Playfair, Tabula Recta) */
+  .matrix-5x5 {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(36px, 1fr));
+    gap: 4px;
+    max-width: 340px;
+  }
+
+  .m-cell {
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.1s;
+  }
+
+  .m-cell.hdr {
+    background: var(--surface-2);
+    color: var(--accent);
+    cursor: default;
+    font-size: 12px;
+  }
+
+  .m-cell.hl {
+    background: var(--accent);
+    color: var(--accent-ink);
+    transform: scale(1.04);
+  }
+
+  .m-cell.hl-2 {
+    background: var(--accent-2);
+    color: #fff;
+  }
+
+  .m-cell.hl-rowcol {
+    background: rgba(138, 90, 43, 0.22);
+    border-color: var(--accent);
+  }
+
+  /* Tabula Recta */
+  .tabula-wrap {
+    overflow: auto;
+    max-height: 310px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .tabula-table {
+    border-collapse: collapse;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+  }
+
+  .tabula-table th, .tabula-table td {
+    width: 21px;
+    height: 21px;
+    min-width: 21px;
+    text-align: center;
+    border: 1px solid rgba(128, 128, 128, 0.14);
+    padding: 0;
+  }
+
+  .tabula-table th {
+    background: var(--surface-2);
+    color: var(--accent);
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+
+  .tabula-table th.row-hdr {
+    left: 0;
+    z-index: 3;
+  }
+
+  .tabula-table td.hl-cross {
+    background: rgba(212, 175, 55, 0.24);
+  }
+
+  .tabula-table td.hl-hit {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+  }
+
+  /* Pigpen Keypad */
+  .pigpen-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(50px, 1fr));
+    gap: 6px;
+  }
+
+  .pigpen-key {
+    min-height: 54px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    color: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    padding: 4px;
+  }
+
+  .pigpen-key:hover {
+    border-color: var(--accent);
+    background: var(--surface-2);
+  }
+
+  .pigpen-key span {
+    font-family: var(--font-mono);
+    font-size: 9px;
+    color: var(--muted);
+  }
+
+  .pigpen-stream {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    min-height: 56px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1.5px dashed var(--border);
+    background: var(--bg);
+  }
+
+  /* Playfair Digrams */
+  .digram-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .digram-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .digram-chip.active {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.35);
+  }
+
+  .rule-badge {
+    font-size: 9px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+
+  .rule-row { background: #26735a; color: #fff; }
+  .rule-col { background: #b57b1e; color: #fff; }
+  .rule-rect { background: #a83232; color: #fff; }
+  .pad-x { color: var(--accent); text-decoration: underline; }
+
+  /* Atbash Bridge */
+  .atbash-bridge {
+    display: grid;
+    grid-template-columns: repeat(13, minmax(22px, 1fr));
+    gap: 4px;
+  }
+
+  .atbash-pair {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 5px 2px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .atbash-pair.active {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  /* Aristocrat Tile Board */
+  .aristo-board {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+    gap: 5px;
+  }
+
+  .aristo-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 5px 4px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+  }
+
+  .aristo-tile.selected {
+    border-color: var(--accent-2);
+    box-shadow: 0 0 0 2px rgba(196, 59, 45, 0.28);
+  }
+
+  .aristo-tile .cip {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .aristo-tile .pln {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ink);
+    min-height: 20px;
+  }
+
+  /* Baconian Big Pads */
+  .bacon-pads {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .bacon-pad {
+    min-height: 64px;
+    border-radius: 12px;
+    border: 2px solid var(--accent);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .bacon-pad:active {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+
+  /* Rail Fence Diagram */
+  .rail-diagram {
+    overflow-x: auto;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+  }
+
+  .rail-row {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 4px;
+    align-items: center;
+  }
+
+  .rail-cell {
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+  }
+
+  .rail-cell.filled {
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-weight: 700;
+  }
+
+  .rail-cell.dot {
+    color: var(--muted);
+    opacity: 0.3;
+  }
+
+  /* Columnar Table */
+  .col-table {
+    border-collapse: collapse;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+  }
+
+  .col-table th, .col-table td {
+    border: 1px solid var(--border);
+    padding: 6px 9px;
+    text-align: center;
+  }
+
+  .col-table th {
+    background: var(--surface-2);
+    color: var(--accent);
+  }
+
+  /* Brute force drawer */
+  .bf-drawer {
+    max-height: 240px;
+    overflow-y: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .bf-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .bf-row:hover {
+    background: var(--surface-2);
+  }
+
+  .bf-row.best {
+    background: rgba(54, 99, 86, 0.16);
+    font-weight: 700;
+  }
+
+  /* Homophonic slots */
+  .homo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 6px;
+    max-height: 250px;
+    overflow-y: auto;
+  }
+
+  .homo-slot {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+  }
+
+  .homo-slot label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .homo-slot input {
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding: 4px 6px;
+    width: 100%;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== 1. MAIN 3D TETRAHEDRON HUB ==================== -->
+<section id="hub-screen" aria-label="Tetrahedron Cipher Hub">
+  <header class="hub-topbar">
+    <div class="hub-topbar-row">
+      <div class="hub-brand">
+        <h1 class="hub-title">TETRA // CIPHER</h1>
+        <div class="hub-sub">Classical Cryptography Workbench</div>
+      </div>
+      <div class="hub-stats-pill" id="hub-progress-pill" title="Solved Sample Mysteries">
+        <span>◆</span>
+        <span id="hub-progress-text">0 / 12 Solved</span>
+      </div>
+    </div>
+
+    <div class="hub-search-row">
+      <div class="hub-search-box" style="flex:1;min-width:0;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d6b26a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input
+          type="search"
+          id="hub-search-input"
+          class="hub-search-input"
+          placeholder="Search 12 ciphers, keys, or clues..."
+          autocomplete="off"
+          aria-label="Search ciphers"
+        />
+        <button type="button" id="hub-search-clear" class="hub-search-clear" aria-label="Clear search">✕</button>
+      </div>
+      <button type="button" id="hub-scan-btn" class="hub-scan-btn" title="Auto-detect cipher with Camera or Photo" aria-label="Scan cipher clue">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+        <span>Scan</span>
+      </button>
+      <div class="hub-search-results" id="hub-search-results" role="listbox" aria-label="Cipher search results"></div>
+    </div>
+  </header>
+
+  <div id="hub-canvas-wrap">
+    <canvas id="hub-canvas"></canvas>
+    <div id="hub-hover-label"></div>
+
+    <!-- Face Zoom Overlay revealing 3 sub-zones -->
+    <div id="face-zoom-overlay" aria-hidden="true">
+      <div class="face-zoom-card">
+        <div class="face-zoom-header">
+          <div>
+            <div class="face-zoom-eyebrow" id="zoom-eyebrow">FACE I</div>
+            <h2 class="face-zoom-title" id="zoom-title">Imperial &amp; Shifts</h2>
+          </div>
+          <button class="face-zoom-back-btn" id="zoom-back-btn" type="button">Esc · Return</button>
+        </div>
+        <div class="cipher-subzones" id="zoom-subzones"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="hub-bottombar">
+    <div class="hub-face-pills" id="hub-face-pills">
+      <button class="face-pill" data-face="0">1 · I. Imperial &amp; Shifts</button>
+      <button class="face-pill" data-face="1">2 · II. Symbols &amp; Shadows</button>
+      <button class="face-pill" data-face="2">3 · III. Courts &amp; Keywords</button>
+      <button class="face-pill" data-face="3">4 · IV. Patterns &amp; Grids</button>
+    </div>
+    <div class="hub-hint-line">Drag to rotate · Click any face to zoom · Keys 1–4 / 1–3 / Esc</div>
+  </footer>
+</section>
+
+<!-- ==================== 2. 700ms THEMATIC TRANSITION ==================== -->
+<div id="transition-overlay" aria-hidden="true"></div>
+
+<!-- ==================== 3. CIPHER WORKSPACE ==================== -->
+<section id="workspace-screen" data-era="imperial" aria-label="Cipher Workspace">
+  <header class="ws-header">
+    <div class="ws-left">
+      <button id="mini-tetra-btn" type="button" title="Return to 3D Tetrahedron Hub (Esc)" aria-label="Return to Tetrahedron Hub">
+        <canvas id="mini-tetra-canvas" width="96" height="96"></canvas>
+      </button>
+      <div class="ws-title-group">
+        <div class="ws-breadcrumb" id="ws-breadcrumb">I. Imperial &amp; Shifts</div>
+        <h2 class="ws-title" id="ws-title">Caesar Shift</h2>
+      </div>
+    </div>
+
+    <div class="ws-controls">
+      <div class="seg-group" role="group" aria-label="Cipher Direction">
+        <button class="seg-btn active" id="dir-decode-btn" type="button">Decode</button>
+        <button class="seg-btn" id="dir-encode-btn" type="button">Encode</button>
+      </div>
+
+      <button class="action-btn" id="load-mystery-btn" type="button">Load Sample Mystery</button>
+
+      <div class="seg-group" role="group" aria-label="Workbench Mode">
+        <button class="seg-btn active" id="mode-explorer-btn" type="button">Explorer</button>
+        <button class="seg-btn" id="mode-analyst-btn" type="button">Cryptanalyst</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ws-body">
+    <div class="ws-container">
+      <!-- Sample Mystery Card -->
+      <div class="mystery-banner" id="mystery-banner">
+        <div class="mystery-top">
+          <h3 class="mystery-title" id="mystery-title">Mystery</h3>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="mystery-solved-pill" id="mystery-solved-pill" style="display:none;">✓ Mystery Cracked</span>
+            <button class="action-btn ghost" id="mystery-hint-btn" type="button" style="min-height:34px;padding:4px 10px;">Show Hint</button>
+          </div>
+        </div>
+        <p class="mystery-story" id="mystery-story"></p>
+        <div class="explorer-clue" id="mystery-hint-box" style="display:none;"></div>
+      </div>
+
+      <!-- Primary Workspace Grid -->
+      <div class="ws-grid">
+        <!-- Left Column: Input / Output + Explorer Clue -->
+        <div class="panel">
+          <div class="panel-header">
+            <h3 class="panel-title" id="io-input-label">Ciphertext Input</h3>
+            <span class="panel-badge" id="io-char-count">0 chars</span>
+          </div>
+
+          <textarea class="cipher-box" id="main-input" spellcheck="false" placeholder="Type or paste message here..."></textarea>
+
+          <div class="io-actions">
+            <button class="action-btn ghost" id="scan-io-btn" type="button" title="Scan ciphertext via Camera or Photo Library">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px;margin-right:5px;">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                <circle cx="12" cy="13" r="4"></circle>
+              </svg>Scan
+            </button>
+            <button class="action-btn ghost" id="swap-io-btn" type="button">⇅ Swap Output → Input</button>
+            <button class="action-btn ghost" id="copy-out-btn" type="button">Copy Result</button>
+            <button class="action-btn ghost" id="clear-io-btn" type="button">Clear</button>
+          </div>
+
+          <div class="panel-header" style="margin-top:4px;">
+            <h3 class="panel-title" id="io-output-label">Decoded Plaintext</h3>
+            <span class="panel-badge" id="dir-badge">DECODE</span>
+          </div>
+
+          <div class="output-box" id="main-output"></div>
+
+          <!-- Extra visual output (e.g., Pigpen SVG stream) -->
+          <div id="extra-visual-output"></div>
+
+          <!-- Explorer Mode Visual Clue -->
+          <div class="explorer-clue" id="explorer-clue-box"></div>
+        </div>
+
+        <!-- Right Column: Interactive Cipher Instrument -->
+        <div class="panel" id="instrument-panel">
+          <div class="panel-header">
+            <h3 class="panel-title" id="instrument-title">Cipher Instrument</h3>
+            <span class="panel-badge" id="instrument-badge">Interactive</span>
+          </div>
+          <div id="instrument-body"></div>
+        </div>
+      </div>
+
+      <!-- Cryptanalyst Mode Panel -->
+      <div class="panel cryptanalyst-panel" id="cryptanalyst-panel">
+        <div class="panel-header">
+          <h3 class="panel-title">Cryptanalyst Telemetry &amp; Scratchpad</h3>
+          <span class="panel-badge">English vs. Text</span>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-chip"><span>Index of Coincidence (IoC)</span><strong id="stat-ioc">0.0000</strong></div>
+          <div class="stat-chip"><span>English Baseline IoC</span><strong>0.0667</strong></div>
+          <div class="stat-chip"><span>Chi-Squared Fit</span><strong id="stat-chi">—</strong></div>
+          <div class="stat-chip"><span>Unique Letters</span><strong id="stat-uniq">0 / 26</strong></div>
+        </div>
+
+        <div>
+          <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:6px;">
+            Letter Frequency Histogram (Grey = English Expected · Accent = Current Input)
+          </div>
+          <div class="freq-chart" id="freq-chart"></div>
+        </div>
+
+        <div>
+          <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:6px;">
+            Cryptanalyst Scratchpad (auto-saved locally)
+          </div>
+          <textarea class="cipher-box" id="analyst-scratchpad" style="min-height:74px;" placeholder="Jot down cribs, suspected key letters, or pattern notes..."></textarea>
+        </div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<!-- Three.js via CDN (graceful Canvas2D 3D fallback built-in if offline) -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== CONSTANTS & METADATA ==================== */
+  const ALPHA = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const ENG_FREQ = {
+    A:8.17, B:1.49, C:2.78, D:4.25, E:12.70, F:2.23, G:2.02, H:6.09, I:6.97,
+    J:0.15, K:0.77, L:4.03, M:2.41, N:6.75, O:7.51, P:1.93, Q:0.10, R:5.99,
+    S:6.33, T:9.06, U:2.76, V:0.98, W:2.36, X:0.15, Y:1.97, Z:0.07
+  };
+
+  const GROUPS = [
+    {
+      id: 'imperial',
+      roman: 'I',
+      title: 'I. Imperial & Shifts',
+      short: 'Imperial & Shifts',
+      era: 'imperial',
+      transition: 'iris',
+      palette: { bg: '#E7DEC8', rim: '#B88346', ink: '#241B12', accent: '#3D6B5E' },
+      ciphers: [
+        { id: 'caesar', num: '01', name: 'Caesar Shift', desc: 'Concentric dual-wheel rotation, ROT13 & 25-shift brute force.' },
+        { id: 'atbash', num: '02', name: 'Atbash', desc: 'Reciprocal mirror alphabet bridge (A ↔ Z) with instant flip.' },
+        { id: 'affine', num: '03', name: 'Affine', desc: 'Coprime modular multiplication (a·x + b) mod 26 with live inverse.' }
+      ]
+    },
+    {
+      id: 'shadows',
+      roman: 'II',
+      title: 'II. Symbols & Shadows',
+      short: 'Symbols & Shadows',
+      era: 'shadows',
+      transition: 'vellum',
+      palette: { bg: '#EADBC0', rim: '#9E2A2B', ink: '#2A1E17', accent: '#7B1E1E' },
+      ciphers: [
+        { id: 'pigpen', num: '04', name: 'Pigpen (Masonic)', desc: '26-key visual symbol keypad of grid & X-cross chambers.' },
+        { id: 'baconian', num: '05', name: 'Baconian', desc: '5-bit A/B tactile pad & hidden mixed-case formatting detector.' },
+        { id: 'polybius', num: '06', name: 'Polybius Square', desc: 'Keyword-sortable 5×5 coordinate grid with I/J & 1–5 / A–E axes.' }
+      ]
+    },
+    {
+      id: 'courts',
+      roman: 'III',
+      title: 'III. Courts & Keywords',
+      short: 'Courts & Keywords',
+      era: 'courts',
+      transition: 'ledger',
+      palette: { bg: '#13382C', rim: '#D4AF37', ink: '#F5EFE0', accent: '#62B693' },
+      ciphers: [
+        { id: 'vigenere', num: '07', name: 'Vigenère', desc: 'Interactive 26×26 Tabula Recta & IoC key-length estimator.' },
+        { id: 'beaufort', num: '08', name: 'Beaufort / Porta', desc: 'Reciprocal subtraction & Della Porta paired-alphabet matrices.' },
+        { id: 'playfair', num: '09', name: 'Playfair', desc: '5×5 keyword matrix with digram splitter & Row/Col/Rect badges.' }
+      ]
+    },
+    {
+      id: 'patterns',
+      roman: 'IV',
+      title: 'IV. Patterns & Grids',
+      short: 'Patterns & Grids',
+      era: 'patterns',
+      transition: 'flaps',
+      palette: { bg: '#EBE6DB', rim: '#C63D2F', ink: '#1B1B19', accent: '#1B1B19' },
+      ciphers: [
+        { id: 'aristocrat', num: '10', name: 'Simple Substitution', desc: 'Click-to-assign Aristocrat tiles, frequency bars & word patterns.' },
+        { id: 'homophonic', num: '11', name: 'Homophonic', desc: 'Multi-token delimiter parser & frequency-flattening slots.' },
+        { id: 'transposition', num: '12', name: 'Rail Fence & Columnar', desc: 'Live zigzag rail diagram & ranked keyword columnar matrix.' }
+      ]
+    }
+  ];
+
+  const ALL_CIPHERS = GROUPS.flatMap(g => g.ciphers.map(c => ({ ...c, group: g })));
+
+  /* ==================== PERSISTENT STATE ==================== */
+  const STORAGE_KEY = 'tetra_cipher_state_v1';
+  const defaultStore = {
+    mode: 'explorer', // 'explorer' | 'cryptanalyst'
+    solved: {},       // { caesar: true, ... }
+    scratchpads: {}   // { caesar: '...' }
+  };
+
+  let store = (() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return { ...defaultStore, ...JSON.parse(raw) };
+    } catch (_) {}
+    return { ...defaultStore };
+  })();
+
+  function saveStore() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    } catch (_) {}
+  }
+
+  /* ==================== APPLICATION STATE ==================== */
+  const state = {
+    view: 'hub',          // 'hub' | 'face-zoom' | 'workspace'
+    activeGroupIdx: null,
+    activeCipherId: null,
+    direction: 'decode',  // 'decode' | 'encode'
+    input: '',
+    activeSample: null,
+    hintVisible: false,
+
+    // Cipher-specific parameters
+    caesarShift: 3,
+    bruteForceOpen: false,
+
+    affineA: 5,
+    affineB: 8,
+
+    pigpenSelected: null,
+
+    baconVariant: 24, // 24 or 26
+    baconCoverUpperIsB: true,
+    baconCoverText: 'We MuSt FlEe ThE CiTy At OnCe BeFoRe DaWn',
+
+    polyKeyword: 'CIPHER',
+    polyIJ: true,
+    polyCoords: '1-5', // '1-5' | 'A-E'
+
+    vigKeyword: 'CROWN',
+    vigActiveIdx: 0,
+
+    beaufortVariant: 'beaufort', // 'beaufort' | 'porta'
+    beaufortKeyword: 'VENICE',
+    beaufortActiveIdx: 0,
+
+    playfairKeyword: 'MONARCHY',
+    playfairActiveDigram: 0,
+
+    aristoMap: {},        // { cipherLetter: plainLetter }
+    aristoSelectedTile: null,
+    aristoPatternQuery: '',
+
+    homoMap: null,        // initialized dynamically
+    homoTokenInput: '',
+
+    transMode: 'rail',    // 'rail' | 'columnar'
+    railCount: 3,
+    railOffset: 0,
+    colKeyword: 'CIPHER'
+  };
+
+  /* ==================== SAMPLE MYSTERIES ==================== */
+  const SAMPLE_MYSTERIES = {
+    caesar: {
+      title: 'The Rubicon Dispatch',
+      story: 'A Roman courier’s wax tablet was intercepted near Ravenna. Shift the wheel until the Latin-styled order snaps into plain English.',
+      target: 'THE RUBICON IS CROSSED AT DAWN',
+      hint: 'Julius Caesar famously shifted his dispatches by 3 places. Try Shift = 3 or open the Brute Force drawer!',
+      setup: () => {
+        state.direction = 'decode';
+        state.caesarShift = 0;
+        state.input = caesarTransform('THE RUBICON IS CROSSED AT DAWN', 3, 'encode');
+      }
+    },
+    atbash: {
+      title: 'The Mirror of Alexandria',
+      story: 'Carved backwards into a limestone lintel—every letter stands in for its exact opposite across the alphabet.',
+      target: 'THE SECRET LIBRARY OPENS AT MIDNIGHT',
+      hint: 'Atbash is self-reciprocal (A↔Z, B↔Y). Click "Flip Text" or switch to Decode to read it immediately!',
+      setup: () => {
+        state.direction = 'decode';
+        state.input = atbashTransform('THE SECRET LIBRARY OPENS AT MIDNIGHT');
+      }
+    },
+    affine: {
+      title: 'Archimedes’ Bronze Astrolabe',
+      story: 'An encrypted inscription uses a coprime multiplier (a) and shift (b). Adjust the modular dial to unlock the secret.',
+      target: 'GOLD HIDDEN BENEATH THE SUNDIAL',
+      hint: 'Try multiplier a = 5 and shift b = 8 so D(y) = 21·(y − 8) mod 26.',
+      setup: () => {
+        state.direction = 'decode';
+        state.affineA = 1;
+        state.affineB = 0;
+        state.input = affineTransform('GOLD HIDDEN BENEATH THE SUNDIAL', 5, 8, 'encode');
+      }
+    },
+    pigpen: {
+      title: 'The Stonemason’s Ledger',
+      story: 'Geometric chamber marks were inked onto aged vellum. Tap the matching shapes on the Pigpen keypad or read the symbol stream.',
+      target: 'FOLLOW THE LANTERN TO THE VAULT',
+      hint: 'Open boxes without dots are A–I, boxes with dots are J–R, X-wedges are S–V, dotted X-wedges are W–Z.',
+      setup: () => {
+        state.direction = 'decode';
+        state.input = 'FOLLOW THE LANTERN TO THE VAULT';
+      }
+    },
+    baconian: {
+      title: 'Sir Francis’s Innocent Letter',
+      story: 'An ordinary-looking message hides a 5-bit A/B cipher inside its uppercase and lowercase letters! Use the Formatting Detector below.',
+      target: 'MEET AT DAWN',
+      hint: 'Click "Extract Case from Cover Text" in the Formatting Detector (Lowercase = A, Uppercase = B).',
+      setup: () => {
+        state.direction = 'decode';
+        state.baconVariant = 26;
+        state.baconCoverUpperIsB = true;
+        const bits = encodeBacon('MEET AT DAWN', 26).replace(/\s+/g, '');
+        const cover = 'please send news before twilight comes swiftly across the quiet valley bridge today';
+        const lettersOnly = cover.replace(/[^a-zA-Z]/g, '');
+        let out = '';
+        let bi = 0;
+        for (const ch of cover) {
+          if (/[a-zA-Z]/.test(ch)) {
+            const bit = bits[bi % bits.length] || 'A';
+            out += bit === 'B' ? ch.toUpperCase() : ch.toLowerCase();
+            bi++;
+          } else out += ch;
+        }
+        state.baconCoverText = out;
+        state.input = bits.match(/.{1,5}/g).join(' ');
+      }
+    },
+    polybius: {
+      title: 'Beacon of the Watchtower',
+      story: 'Torch signals flashed in pairs of 1–5 coordinates using a keyword-ordered 5×5 square. Crack the meeting point!',
+      target: 'MEET AT THE CLOCKTOWER',
+      hint: 'The square uses keyword "SPHINX" with coordinates 1–5 and I/J merged.',
+      setup: () => {
+        state.direction = 'decode';
+        state.polyKeyword = 'SPHINX';
+        state.polyIJ = true;
+        state.polyCoords = '1-5';
+        state.input = polybiusTransform('MEET AT THE CLOCKTOWER', 'SPHINX', true, '1-5', 'encode');
+      }
+    },
+    vigenere: {
+      title: 'The Emerald Court Dispatch',
+      story: 'Intercepted diplomatic papers encrypted with a 5-letter royal keyword. Use the IoC Key-Length Estimator or enter the keyword.',
+      target: 'THE EMERALD LEDGER IS HIDDEN BENEATH THE OLD OAK TREE',
+      hint: 'Key length is 5 (check the IoC Estimator!) and the keyword is CROWN.',
+      setup: () => {
+        state.direction = 'decode';
+        state.vigKeyword = 'KEY';
+        state.input = vigenereTransform('THE EMERALD LEDGER IS HIDDEN BENEATH THE OLD OAK TREE', 'CROWN', 'encode');
+      }
+    },
+    beaufort: {
+      title: 'The Venetian Ambassador’s Note',
+      story: 'Sir Francis Beaufort’s reciprocal table reverses key and plaintext: subtracting ciphertext from the key reveals the truth.',
+      target: 'THE AMBASSADOR SENDS WORD BY NIGHT',
+      hint: 'Set mode to Beaufort and keyword to VENICE.',
+      setup: () => {
+        state.direction = 'decode';
+        state.beaufortVariant = 'beaufort';
+        state.beaufortKeyword = 'KEY';
+        state.input = beaufortTransform('THE AMBASSADOR SENDS WORD BY NIGHT', 'VENICE', 'beaufort');
+      }
+    },
+    playfair: {
+      title: 'Wheatstone’s Digram Telegram',
+      story: 'Lord Playfair championed this 5×5 pair cipher. Notice how duplicate letters split with an X!',
+      target: 'MEET AT MIDNIGHT BY THE FOUNTAIN',
+      hint: 'Keyword is MONARCHY. Watch the Row, Column, and Rectangle badges in the Digram Splitter.',
+      setup: () => {
+        state.direction = 'decode';
+        state.playfairKeyword = 'SECRET';
+        state.input = playfairTransform('MEET AT MIDNIGHT BY THE FOUNTAIN', 'MONARCHY', 'encode');
+      }
+    },
+    aristocrat: {
+      title: 'Morning Gazette Cryptogram',
+      story: 'A classic newspaper Aristocrat puzzle! Look for 1-letter words, repeated patterns, and the most common letters (E, T, A, O).',
+      target: 'EVERY CIPHER LEAVES A SHADOW IN ITS LETTERS',
+      hint: 'Look at the 1-letter word ("A") and the 3-letter word pattern or double letters in "LETTERS".',
+      setup: () => {
+        state.direction = 'decode';
+        state.aristoMap = {};
+        const keyMap = {
+          E:'Q', V:'W', R:'Z', Y:'K', C:'M', I:'P', P:'B', H:'X', L:'D', A:'G',
+          S:'N', D:'F', O:'T', W:'J', N:'L', T:'V', F:'R', B:'C', G:'H', J:'Y',
+          K:'U', M:'I', Q:'O', U:'A', X:'E', Z:'S'
+        };
+        const pt = 'EVERY CIPHER LEAVES A SHADOW IN ITS LETTERS';
+        state.input = pt.split('').map(ch => keyMap[ch] || ch).join('');
+      }
+    },
+    homophonic: {
+      title: 'The Vault of Many Numbers',
+      story: 'Common letters like E, T, and A were given multiple 2-digit numbers so no single token dominates the frequency chart.',
+      target: 'THE GOLD CROWN LIES UNDER THE STONE',
+      hint: 'Use the pre-loaded Homophonic Token Table—click "Apply Mystery Key" or inspect repeated common word endings.',
+      setup: () => {
+        state.direction = 'decode';
+        initDefaultHomoMap();
+        state.input = encodeHomophonic('THE GOLD CROWN LIES UNDER THE STONE', state.homoMap);
+      }
+    },
+    transposition: {
+      title: 'Railway Telegraph Intercept',
+      story: 'Letters weren’t substituted—they were scrambled across zigzag rails! Find the right rail count to read the train message.',
+      target: 'SEND THE MESSAGE ACROSS THREE RAILS AT DAWN',
+      hint: 'Switch to Rail Fence and step the rail count to 4!',
+      setup: () => {
+        state.direction = 'decode';
+        state.transMode = 'rail';
+        state.railCount = 2;
+        state.railOffset = 0;
+        state.input = railFenceTransform('SEND THE MESSAGE ACROSS THREE RAILS AT DAWN', 4, 0, 'encode');
+      }
+    }
+  };
+
+  /* ==================== CRYPTOGRAPHY ENGINES ==================== */
+  function mod(n, m) {
+    return ((n % m) + m) % m;
+  }
+
+  function cleanAZ(s) {
+    return (s || '').toUpperCase().replace(/[^A-Z]/g, '');
+  }
+
+  // 1. Caesar
+  function caesarTransform(text, shift, dir) {
+    const s = dir === 'encode' ? mod(shift, 26) : mod(-shift, 26);
+    return text.replace(/[A-Za-z]/g, ch => {
+      const base = ch <= 'Z' ? 65 : 97;
+      return String.fromCharCode(base + mod(ch.charCodeAt(0) - base + s, 26));
+    });
+  }
+
+  // 2. Atbash
+  function atbashTransform(text) {
+    return text.replace(/[A-Za-z]/g, ch => {
+      const base = ch <= 'Z' ? 65 : 97;
+      return String.fromCharCode(base + (25 - (ch.charCodeAt(0) - base)));
+    });
+  }
+
+  // 3. Affine
+  const COPRIMES_26 = [1, 3, 5, 7, 9, 11, 15, 17, 19, 21, 23, 25];
+  function modInverse(a, m = 26) {
+    a = mod(a, m);
+    for (let x = 1; x < m; x++) {
+      if ((a * x) % m === 1) return x;
+    }
+    return 1;
+  }
+
+  function affineTransform(text, a, b, dir) {
+    const inv = modInverse(a, 26);
+    return text.replace(/[A-Za-z]/g, ch => {
+      const base = ch <= 'Z' ? 65 : 97;
+      const x = ch.charCodeAt(0) - base;
+      const y = dir === 'encode' ? mod(a * x + b, 26) : mod(inv * (x - b), 26);
+      return String.fromCharCode(base + y);
+    });
+  }
+
+  // 4. Pigpen SVG generator
+  function pigpenSvg(letter, size = 28) {
+    const c = letter.toUpperCase();
+    const idx = ALPHA.indexOf(c);
+    if (idx < 0) return '';
+    let paths = '';
+    let dot = false;
+    if (idx < 18) {
+      const pos = idx % 9;
+      dot = idx >= 9;
+      const row = Math.floor(pos / 3);
+      const col = pos % 3;
+      // Borders present where internal grid lines exist
+      if (row > 0) paths += `<line x1="6" y1="6" x2="26" y2="6"/>`;   // top
+      if (row < 2) paths += `<line x1="6" y1="26" x2="26" y2="26"/>`; // bottom
+      if (col > 0) paths += `<line x1="6" y1="6" x2="6" y2="26"/>`;   // left
+      if (col < 2) paths += `<line x1="26" y1="6" x2="26" y2="26"/>`; // right
+    } else {
+      const pos = (idx - 18) % 4;
+      dot = idx >= 22;
+      // S=top wedge (V), T=left wedge (>), U=right wedge (<), V=bottom wedge (^)
+      if (pos === 0) paths += `<polyline points="6,8 16,24 26,8"/>`;
+      if (pos === 1) paths += `<polyline points="8,6 24,16 8,26"/>`;
+      if (pos === 2) paths += `<polyline points="24,6 8,16 24,26"/>`;
+      if (pos === 3) paths += `<polyline points="6,24 16,8 26,24"/>`;
+    }
+    const dotEl = dot ? `<circle cx="16" cy="16" r="2.6" fill="currentColor"/>` : '';
+    return `<svg width="${size}" height="${size}" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter">${paths}${dotEl}</svg>`;
+  }
+
+  // 5. Baconian
+  const BACON_24_ALPHA = 'ABCDEFGHIKLMNOPQRSTUWXYZ'; // I=J, U=V
+  function encodeBacon(text, variant = 26) {
+    const clean = text.toUpperCase();
+    const out = [];
+    for (const ch of clean) {
+      if (ch === ' ') { out.push(' '); continue; }
+      if (!/[A-Z]/.test(ch)) continue;
+      let idx;
+      if (variant === 24) {
+        let mapped = ch === 'J' ? 'I' : ch === 'V' ? 'U' : ch;
+        idx = BACON_24_ALPHA.indexOf(mapped);
+      } else {
+        idx = ALPHA.indexOf(ch);
+      }
+      if (idx >= 0) {
+        let bits = '';
+        for (let b = 4; b >= 0; b--) bits += ((idx >> b) & 1) ? 'B' : 'A';
+        out.push(bits);
+      }
+    }
+    return out.join(' ').replace(/\s{2,}/g, '  ');
+  }
+
+  function decodeBacon(text, variant = 26) {
+    const abOnly = text.toUpperCase().replace(/[^AB]/g, '');
+    const groups = abOnly.match(/.{1,5}/g) || [];
+    return groups.map(g => {
+      if (g.length < 5) return `[${g}]`;
+      let val = 0;
+      for (let i = 0; i < 5; i++) val = (val << 1) | (g[i] === 'B' ? 1 : 0);
+      if (variant === 24) return BACON_24_ALPHA[val] || '?';
+      return ALPHA[val] || '?';
+    }).join('');
+  }
+
+  // 6. Polybius Square
+  function buildPolybiusGrid(keyword, mergeIJ = true) {
+    const omit = mergeIJ ? 'J' : 'Q';
+    const seen = new Set();
+    const grid = [];
+    const src = cleanAZ(keyword) + ALPHA;
+    for (let ch of src) {
+      if (mergeIJ && ch === 'J') ch = 'I';
+      if (!mergeIJ && ch === 'Q') continue;
+      if (!seen.has(ch)) {
+        seen.add(ch);
+        grid.push(ch);
+        if (grid.length === 25) break;
+      }
+    }
+    return grid;
+  }
+
+  function polybiusTransform(text, keyword, mergeIJ, coordType, dir) {
+    const grid = buildPolybiusGrid(keyword, mergeIJ);
+    const axes = coordType === 'A-E' ? ['A','B','C','D','E'] : ['1','2','3','4','5'];
+    if (dir === 'encode') {
+      const tokens = [];
+      for (let ch of text.toUpperCase()) {
+        if (ch === ' ') { tokens.push('/'); continue; }
+        if (!/[A-Z]/.test(ch)) continue;
+        if (mergeIJ && ch === 'J') ch = 'I';
+        const idx = grid.indexOf(ch);
+        if (idx >= 0) {
+          tokens.push(axes[Math.floor(idx / 5)] + axes[idx % 5]);
+        }
+      }
+      return tokens.join(' ');
+    } else {
+      const norm = text.toUpperCase();
+      const regex = coordType === 'A-E' ? /([A-E]{2}|\/)/g : /([1-5]{2}|\/)/g;
+      const matches = norm.match(regex) || [];
+      return matches.map(tok => {
+        if (tok === '/') return ' ';
+        const r = axes.indexOf(tok[0]);
+        const c = axes.indexOf(tok[1]);
+        if (r >= 0 && c >= 0) return grid[r * 5 + c];
+        return '';
+      }).join('');
+    }
+  }
+
+  // 7. Vigenère
+  function vigenereTransform(text, keyword, dir) {
+    const key = cleanAZ(keyword) || 'A';
+    let ki = 0;
+    return text.replace(/[A-Za-z]/g, ch => {
+      const base = ch <= 'Z' ? 65 : 97;
+      const p = ch.charCodeAt(0) - base;
+      const k = key.charCodeAt(ki % key.length) - 65;
+      ki++;
+      const out = dir === 'encode' ? mod(p + k, 26) : mod(p - k, 26);
+      return String.fromCharCode(base + out);
+    });
+  }
+
+  // 8. Beaufort / Porta
+  function portaPair(keyChar, chIdx) {
+    const k = Math.floor((keyChar.charCodeAt(0) - 65) / 2); // 0..12
+    if (chIdx < 13) {
+      return 13 + mod(chIdx + k, 13);
+    } else {
+      return mod(chIdx - 13 - k, 13);
+    }
+  }
+
+  function beaufortTransform(text, keyword, variant = 'beaufort') {
+    const key = cleanAZ(keyword) || 'A';
+    let ki = 0;
+    return text.replace(/[A-Za-z]/g, ch => {
+      const base = ch <= 'Z' ? 65 : 97;
+      const x = ch.charCodeAt(0) - base;
+      const kChar = key[ki % key.length];
+      ki++;
+      let out;
+      if (variant === 'porta') {
+        out = portaPair(kChar, x);
+      } else {
+        const k = kChar.charCodeAt(0) - 65;
+        out = mod(k - x, 26);
+      }
+      return String.fromCharCode(base + out);
+    });
+  }
+
+  // 9. Playfair
+  function buildPlayfairMatrix(keyword) {
+    return buildPolybiusGrid(keyword, true);
+  }
+
+  function getPlayfairDigrams(text, dir) {
+    const clean = cleanAZ(text).replace(/J/g, 'I');
+    if (dir === 'decode') {
+      const pairs = [];
+      for (let i = 0; i < clean.length; i += 2) {
+        const a = clean[i];
+        const b = clean[i + 1] || 'X';
+        pairs.push({ a, b, paddedA: false, paddedB: !clean[i + 1] });
+      }
+      return pairs;
+    }
+    const pairs = [];
+    let i = 0;
+    while (i < clean.length) {
+      const a = clean[i];
+      const next = clean[i + 1];
+      if (!next) {
+        pairs.push({ a, b: 'X', paddedA: false, paddedB: true });
+        i += 1;
+      } else if (a === next) {
+        pairs.push({ a, b: 'X', paddedA: false, paddedB: true });
+        i += 1;
+      } else {
+        pairs.push({ a, b: next, paddedA: false, paddedB: false });
+        i += 2;
+      }
+    }
+    return pairs;
+  }
+
+  function playfairTransformDetailed(text, keyword, dir) {
+    const grid = buildPlayfairMatrix(keyword);
+    const digrams = getPlayfairDigrams(text, dir);
+    const shift = dir === 'encode' ? 1 : -1;
+    const steps = digrams.map(d => {
+      const i1 = grid.indexOf(d.a);
+      const i2 = grid.indexOf(d.b);
+      const r1 = Math.floor(i1 / 5), c1 = i1 % 5;
+      const r2 = Math.floor(i2 / 5), c2 = i2 % 5;
+      let nr1, nc1, nr2, nc2, rule;
+      if (r1 === r2) {
+        rule = 'row';
+        nr1 = r1; nc1 = mod(c1 + shift, 5);
+        nr2 = r2; nc2 = mod(c2 + shift, 5);
+      } else if (c1 === c2) {
+        rule = 'col';
+        nr1 = mod(r1 + shift, 5); nc1 = c1;
+        nr2 = mod(r2 + shift, 5); nc2 = c2;
+      } else {
+        rule = 'rect';
+        nr1 = r1; nc1 = c2;
+        nr2 = r2; nc2 = c1;
+      }
+      const o1 = grid[nr1 * 5 + nc1];
+      const o2 = grid[nr2 * 5 + nc2];
+      return { ...d, r1, c1, r2, c2, nr1, nc1, nr2, nc2, o1, o2, rule };
+    });
+    return {
+      grid,
+      steps,
+      output: steps.map(s => s.o1 + s.o2).join(' ')
+    };
+  }
+
+  function playfairTransform(text, keyword, dir) {
+    return playfairTransformDetailed(text, keyword, dir).steps.map(s => s.o1 + s.o2).join('');
+  }
+
+  // 10. Aristocrat / Word Pattern Helper
+  const COMMON_WORDS = (
+    'THE AND FOR ARE BUT NOT YOU ALL ANY CAN HAD HER WAS ONE OUR OUT DAY GET HAS HIM HIS HOW MAN NEW NOW OLD SEE TWO WAY WHO BOY DID ITS LET PUT SAY SHE TOO USE ' +
+    'THAT WITH HAVE THIS WILL YOUR FROM THEY KNOW WANT BEEN GOOD MUCH SOME TIME VERY WHEN COME HERE JUST LIKE LONG MAKE MANY MORE ONLY OVER SUCH TAKE THAN THEM WELL WERE ' +
+    'ABOUT AFTER AGAIN BELOW COULD EVERY FIRST FOUND GREAT HOUSE LARGE LEARN NEVER OTHER PLACE PLANT POINT RIGHT SMALL SOUND SPELL STILL STUDY THEIR THERE THESE THING THINK THREE WATER WHERE WHICH WORLD WOULD WRITE ' +
+    'SHADOW CIPHER LETTER SECRET HIDDEN ANCIENT PUZZLE CROWN GOLDEN SILVER FOREST CASTLE LIBRARY ORACLE RIDDLE ENIGMA MATRIX BEACON VAULT LANTERN RIVER BRIDGE MESSAGE MYSTERY SOLVE CRACKED'
+  ).split(/\s+/);
+
+  function wordPattern(w) {
+    const seen = {};
+    let n = 0;
+    return w.toUpperCase().replace(/[^A-Z]/g, '').split('').map(c => {
+      if (!(c in seen)) seen[c] = ALPHA[n++];
+      return seen[c];
+    }).join('');
+  }
+
+  // 11. Homophonic Substitution
+  function initDefaultHomoMap() {
+    if (state.homoMap) return;
+    // Deterministic balanced token allocation (01..99) weighted by English frequency
+    const counts = {
+      E:8, T:6, A:6, O:5, I:5, N:5, S:5, H:4, R:4, D:3, L:3, U:3,
+      C:2, M:2, W:2, F:2, G:2, Y:2, P:2, B:2, V:1, K:1, J:1, X:1, Q:1, Z:1
+    };
+    const map = {};
+    let tok = 11;
+    // Deterministic prime stride shuffle across 11..96
+    const pool = [];
+    for (let i = 0; i < 86; i++) {
+      const val = 10 + ((i * 37 + 13) % 86);
+      pool.push(String(val).padStart(2, '0'));
+    }
+    const uniquePool = [...new Set(pool)];
+    let p = 0;
+    for (const ch of ALPHA) {
+      const n = counts[ch] || 1;
+      const arr = [];
+      for (let i = 0; i < n && p < uniquePool.length; i++) arr.push(uniquePool[p++]);
+      map[ch] = arr;
+    }
+    state.homoMap = map;
+  }
+
+  function encodeHomophonic(text, map) {
+    let step = 0;
+    const tokens = [];
+    for (const ch of text.toUpperCase()) {
+      if (ch === ' ') { tokens.push('/'); continue; }
+      if (map[ch] && map[ch].length) {
+        const list = map[ch];
+        tokens.push(list[step % list.length]);
+        step++;
+      }
+    }
+    return tokens.join(' ');
+  }
+
+  function decodeHomophonic(text, map) {
+    const rev = {};
+    for (const ch of ALPHA) {
+      for (const t of (map[ch] || [])) rev[t.trim()] = ch;
+    }
+    // Parse either whitespace-separated tokens or consecutive 2-digit chunks
+    const raw = text.trim();
+    if (!raw) return '';
+    let tokens;
+    if (/[\s,;]+/.test(raw)) {
+      tokens = raw.split(/[\s,;]+/);
+    } else {
+      tokens = raw.match(/\/|.{1,2}/g) || [];
+    }
+    return tokens.map(t => {
+      if (t === '/') return ' ';
+      return rev[t] || `[${t}]`;
+    }).join('');
+  }
+
+  // 12. Rail Fence & Columnar Transposition
+  function railFenceDetails(text, rails, offset = 0, dir = 'encode') {
+    const str = text.replace(/\r?\n/g, ' ');
+    const n = str.length;
+    if (rails < 2 || n === 0) return { output: str, grid: [] };
+    const cycle = 2 * (rails - 1);
+    const railOf = [];
+    for (let i = 0; i < n; i++) {
+      const pos = (i + offset) % cycle;
+      const r = pos < rails ? pos : cycle - pos;
+      railOf.push(r);
+    }
+
+    const grid = Array.from({ length: rails }, () => Array(n).fill(''));
+    if (dir === 'encode') {
+      for (let i = 0; i < n; i++) grid[railOf[i]][i] = str[i];
+      let out = '';
+      for (let r = 0; r < rails; r++) {
+        for (let c = 0; c < n; c++) if (grid[r][c] !== '') out += grid[r][c];
+      }
+      return { output: out, grid, railOf };
+    } else {
+      const counts = Array(rails).fill(0);
+      for (const r of railOf) counts[r]++;
+      const buckets = [];
+      let idx = 0;
+      for (let r = 0; r < rails; r++) {
+        buckets[r] = str.slice(idx, idx + counts[r]).split('');
+        idx += counts[r];
+      }
+      const ptr = Array(rails).fill(0);
+      let out = '';
+      for (let i = 0; i < n; i++) {
+        const r = railOf[i];
+        const ch = buckets[r][ptr[r]++] || '';
+        grid[r][i] = ch;
+        out += ch;
+      }
+      return { output: out, grid, railOf };
+    }
+  }
+
+  function railFenceTransform(text, rails, offset, dir) {
+    return railFenceDetails(text, rails, offset, dir).output;
+  }
+
+  function columnarDetails(text, keyword, dir) {
+    const key = cleanAZ(keyword) || 'KEY';
+    const cols = key.length;
+    // Rank columns alphabetically (1-based, stable left-to-right)
+    const indexed = key.split('').map((ch, idx) => ({ ch, idx }));
+    const sorted = [...indexed].sort((a, b) => a.ch.localeCompare(b.ch) || a.idx - b.idx);
+    const ranks = Array(cols);
+    sorted.forEach((item, rank) => { ranks[item.idx] = rank + 1; });
+
+    const clean = text.replace(/\s+/g, '');
+    const rows = Math.max(1, Math.ceil(clean.length / cols));
+    const grid = Array.from({ length: rows }, () => Array(cols).fill(''));
+
+    if (dir === 'encode') {
+      for (let i = 0; i < clean.length; i++) {
+        grid[Math.floor(i / cols)][i % cols] = clean[i];
+      }
+      let out = '';
+      for (const item of sorted) {
+        for (let r = 0; r < rows; r++) {
+          if (grid[r][item.idx]) out += grid[r][item.idx];
+        }
+      }
+      return { key, ranks, sorted, grid, rows, cols, output: out };
+    } else {
+      const total = clean.length;
+      const fullCols = total % cols === 0 ? cols : total % cols;
+      let ptr = 0;
+      for (const item of sorted) {
+        const colLen = (total === 0) ? 0 : (item.idx < fullCols ? rows : rows - 1);
+        for (let r = 0; r < colLen; r++) {
+          grid[r][item.idx] = clean[ptr++] || '';
+        }
+      }
+      let out = '';
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if (grid[r][c]) out += grid[r][c];
+        }
+      }
+      return { key, ranks, sorted, grid, rows, cols, output: out };
+    }
+  }
+
+  /* ==================== CRYPTANALYSIS METRICS ==================== */
+  function computeMetrics(text) {
+    const letters = cleanAZ(text);
+    const N = letters.length;
+    const counts = {};
+    for (const ch of ALPHA) counts[ch] = 0;
+    for (const ch of letters) counts[ch]++;
+
+    let ioc = 0;
+    if (N > 1) {
+      let sum = 0;
+      for (const ch of ALPHA) sum += counts[ch] * (counts[ch] - 1);
+      ioc = sum / (N * (N - 1));
+    }
+
+    let chi = 0;
+    if (N > 0) {
+      for (const ch of ALPHA) {
+        const exp = (ENG_FREQ[ch] / 100) * N;
+        const diff = counts[ch] - exp;
+        chi += (diff * diff) / Math.max(exp, 0.5);
+      }
+    }
+
+    const uniq = Object.values(counts).filter(v => v > 0).length;
+    return { N, counts, ioc, chi, uniq };
+  }
+
+  function chiScoreEnglish(text) {
+    const { N, chi } = computeMetrics(text);
+    return N === 0 ? 9999 : chi;
+  }
+
+  function estimateVigenereKeyLengths(text) {
+    const clean = cleanAZ(text);
+    if (clean.length < 10) return [];
+    const results = [];
+    for (let len = 1; len <= Math.min(10, Math.floor(clean.length / 2)); len++) {
+      let sumIoc = 0;
+      for (let offset = 0; offset < len; offset++) {
+        let slice = '';
+        for (let i = offset; i < clean.length; i += len) slice += clean[i];
+        sumIoc += computeMetrics(slice).ioc;
+      }
+      results.push({ len, avgIoc: sumIoc / len });
+    }
+    return results.sort((a, b) => b.avgIoc - a.avgIoc);
+  }
+
+  /* ==================== 3D TETRAHEDRON ENGINE (THREE.JS + FALLBACK) ==================== */
+  const hubCanvas = document.getElementById('hub-canvas');
+  const hubWrap = document.getElementById('hub-canvas-wrap');
+  const hoverLabelEl = document.getElementById('hub-hover-label');
+  const zoomOverlayEl = document.getElementById('face-zoom-overlay');
+
+  // Regular tetrahedron vertices (apex V0 at top, equilateral base V1, V2, V3)
+  const TETRA_VERTS = [
+    [0, 1.35, 0],                   // V0 Apex
+    [0, -0.45, 1.2728],             // V1 Front-Bottom
+    [1.1023, -0.45, -0.6364],       // V2 Back-Right-Bottom
+    [-1.1023, -0.45, -0.6364]       // V3 Back-Left-Bottom
+  ];
+
+  // Faces in CCW outward winding: [leftBottomIdx, rightBottomIdx, topIdx]
+  const TETRA_FACES = [
+    [1, 2, 0], // Face 0: Imperial (Front-Right)
+    [2, 3, 0], // Face 1: Shadows (Back)
+    [3, 1, 0], // Face 2: Courts (Front-Left)
+    [3, 2, 1]  // Face 3: Patterns (Base)
+  ];
+
+  function createFaceCanvasTexture(groupIdx) {
+    const g = GROUPS[groupIdx];
+    const c = document.createElement('canvas');
+    c.width = 640;
+    c.height = 640;
+    const ctx = c.getContext('2d');
+    ctx.scale(1.25, 1.25); // Logical 512x512 coordinate space at higher crispness
+
+    // Fill background
+    ctx.fillStyle = g.palette.bg;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle stone/paper/baize texture grain
+    for (let i = 0; i < 650; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.035)';
+      ctx.fillRect((i * 73) % 512, (i * 137) % 512, 3, 3);
+    }
+
+    // Outer & inner hairline triangles matching UV: (0.06, 0.08), (0.94, 0.08), (0.5, 0.86)
+    const pBL = { x: 512 * 0.06, y: 512 * (1 - 0.08) };
+    const pBR = { x: 512 * 0.94, y: 512 * (1 - 0.08) };
+    const pTOP = { x: 512 * 0.50, y: 512 * (1 - 0.86) };
+
+    const inTopY = pTOP.y + 34;
+    const inBotY = pBL.y - 16;
+    const inHalfBase = (pBR.x - 28) - 256;
+
+    // Helper: guaranteed safe text width inside inner hairline triangle at coordinate y
+    function safeWidthAtY(y) {
+      const t = Math.max(0, Math.min(1, (y - inTopY) / (inBotY - inTopY)));
+      return Math.max(40, 2 * (inHalfBase * t) - 34);
+    }
+
+    function drawFittedText(text, x, y, maxW, basePx, fontFamily, weight = 'bold') {
+      let sz = basePx;
+      ctx.font = `${weight} ${sz}px ${fontFamily}`;
+      while (sz > 8.5 && ctx.measureText(text).width > maxW) {
+        sz -= 0.5;
+        ctx.font = `${weight} ${sz}px ${fontFamily}`;
+      }
+      ctx.fillText(text, x, y);
+    }
+
+    // Inner bevel glow
+    const grad = ctx.createRadialGradient(256, 310, 20, 256, 310, 240);
+    grad.addColorStop(0, 'rgba(255,255,255,0.12)');
+    grad.addColorStop(1, 'rgba(0,0,0,0.12)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Triangular frame lines
+    ctx.strokeStyle = g.palette.rim;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(pBL.x, pBL.y);
+    ctx.lineTo(pBR.x, pBR.y);
+    ctx.lineTo(pTOP.x, pTOP.y);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Inner hairline triangle
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = g.palette.accent;
+    ctx.beginPath();
+    ctx.moveTo(pBL.x + 28, inBotY);
+    ctx.lineTo(pBR.x - 28, inBotY);
+    ctx.lineTo(pTOP.x, inTopY);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Compact Engraved Emblem in upper chamber (shrunk ~28% for ample triangle clearance)
+    ctx.save();
+    ctx.translate(256, 206);
+    ctx.strokeStyle = g.palette.rim;
+    ctx.fillStyle = g.palette.rim;
+    ctx.lineWidth = 2.4;
+    if (groupIdx === 0) {
+      ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.stroke();
+      for (let a = 0; a < 12; a++) {
+        const ang = (a / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * 13, Math.sin(ang) * 13);
+        ctx.lineTo(Math.cos(ang) * 22, Math.sin(ang) * 22);
+        ctx.stroke();
+      }
+    } else if (groupIdx === 1) {
+      ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = g.palette.bg;
+      ctx.lineWidth = 2.4;
+      ctx.strokeRect(-7.5, -7.5, 15, 15);
+      ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, Math.PI * 2); ctx.fillStyle = g.palette.bg; ctx.fill();
+    } else if (groupIdx === 2) {
+      ctx.strokeRect(-15, -15, 30, 30);
+      ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(15, 0); ctx.moveTo(0, -15); ctx.lineTo(0, 15); ctx.stroke();
+    } else {
+      for (let r = -1; r <= 1; r++) {
+        for (let k = -1; k <= 1; k++) {
+          ctx.strokeRect(k * 11 - 4, r * 11 - 4, 8, 8);
+        }
+      }
+    }
+    ctx.restore();
+
+    // Shrunk Roman Numeral
+    ctx.textAlign = 'center';
+    ctx.fillStyle = g.palette.rim;
+    drawFittedText(g.roman, 256, 254, safeWidthAtY(254), 17, '"Cinzel", Georgia, serif');
+
+    // Group Title — single line if it fits comfortably, otherwise clean line break at "&"
+    ctx.fillStyle = g.palette.ink;
+    const upperTitle = g.short.toUpperCase();
+    ctx.font = 'bold 17.5px "Cinzel", Georgia, serif';
+    const singleLineW = ctx.measureText(upperTitle).width;
+    let dividerY = 330;
+
+    if (singleLineW <= safeWidthAtY(292) - 8) {
+      drawFittedText(upperTitle, 256, 292, safeWidthAtY(292), 17.5, '"Cinzel", Georgia, serif');
+      dividerY = 316;
+    } else {
+      const ampIdx = upperTitle.indexOf('&');
+      const line1 = ampIdx >= 0 ? upperTitle.slice(0, ampIdx + 1).trim() : upperTitle;
+      const line2 = ampIdx >= 0 ? upperTitle.slice(ampIdx + 1).trim() : '';
+      drawFittedText(line1, 256, 286, safeWidthAtY(286), 17, '"Cinzel", Georgia, serif');
+      if (line2) {
+        drawFittedText(line2, 256, 310, safeWidthAtY(310), 17, '"Cinzel", Georgia, serif');
+      }
+      dividerY = 330;
+    }
+
+    // Subtle hairline divider
+    ctx.strokeStyle = g.palette.rim;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(256 - 58, dividerY);
+    ctx.lineTo(256 + 58, dividerY);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    // 3 Cipher Names — stacked cleanly in the wider lower chamber
+    ctx.fillStyle = g.palette.ink;
+    ctx.globalAlpha = 0.86;
+    const lowerStartY = dividerY + 26;
+    const lowerStep = 23;
+    g.ciphers.forEach((cipher, ci) => {
+      const yPos = lowerStartY + ci * lowerStep;
+      drawFittedText(cipher.name, 256, yPos, safeWidthAtY(yPos), 12.5, '"Space Mono", monospace');
+    });
+    ctx.globalAlpha = 1;
+
+    return c;
+  }
+
+  let threeReady = false;
+  let threeRenderer, threeScene, threeCamera, tetraGroup, faceMeshes = [];
+  let hoveredFace = -1;
+  let isDragging = false, dragMoved = false, prevPtr = { x: 0, y: 0 };
+  let vel = { x: 0.004, y: 0.006 };
+  let camZoom = 4.6, targetCamZoom = 4.6;
+  let targetQuat = null;
+  let animLocked = false;
+
+  // Compute target quaternion that brings Face `faceIdx` directly facing +Z, upright
+  function computeFaceTargetQuat(faceIdx) {
+    const [i0, i1, i2] = TETRA_FACES[faceIdx];
+    const v0 = new THREE.Vector3(...TETRA_VERTS[i0]);
+    const v1 = new THREE.Vector3(...TETRA_VERTS[i1]);
+    const v2 = new THREE.Vector3(...TETRA_VERTS[i2]);
+
+    const e1 = new THREE.Vector3().subVectors(v1, v0);
+    const e2 = new THREE.Vector3().subVectors(v2, v0);
+    const normal = new THREE.Vector3().crossVectors(e1, e2).normalize();
+
+    const baseMid = new THREE.Vector3().addVectors(v0, v1).multiplyScalar(0.5);
+    const upLocal = new THREE.Vector3().subVectors(v2, baseMid).normalize();
+    const rightLocal = new THREE.Vector3().crossVectors(upLocal, normal).normalize();
+
+    // Basis matrix of the face in object space: columns = (rightLocal, upLocal, normal)
+    const m = new THREE.Matrix4().makeBasis(rightLocal, upLocal, normal);
+    // We want m * world? Actually if tetrahedron has quaternion q, face basis in world is q * m.
+    // To equal Identity (facing +Z, up +Y), q = m^-1 = m^T!
+    m.transpose();
+    return new THREE.Quaternion().setFromRotationMatrix(m);
+  }
+
+  function init3DHub() {
+    const hasThree = typeof THREE !== 'undefined';
+    let glOk = false;
+    if (hasThree) {
+      try {
+        threeRenderer = new THREE.WebGLRenderer({ canvas: hubCanvas, antialias: true, alpha: true });
+        glOk = !!threeRenderer.getContext();
+      } catch (_) {
+        glOk = false;
+      }
+    }
+
+    if (glOk) {
+      threeReady = true;
+      setupThreeScene();
+    } else {
+      threeReady = false;
+      setupFallback2DScene();
+    }
+  }
+
+  function setupThreeScene() {
+    const w = hubWrap.clientWidth || window.innerWidth;
+    const h = hubWrap.clientHeight || window.innerHeight;
+    threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    threeRenderer.setSize(w, h, false);
+
+    threeScene = new THREE.Scene();
+    threeCamera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+    threeCamera.position.set(0, 0.15, camZoom);
+
+    // Museum Lighting
+    threeScene.add(new THREE.AmbientLight(0xfff3dc, 1.4));
+    const keyLight = new THREE.DirectionalLight(0xffe4b5, 1.5);
+    keyLight.position.set(3, 5, 6);
+    threeScene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x88b4ff, 0.55);
+    rimLight.position.set(-4, -3, 2);
+    threeScene.add(rimLight);
+
+    tetraGroup = new THREE.Group();
+    tetraGroup.rotation.set(0.28, -0.45, 0);
+    threeScene.add(tetraGroup);
+
+    // Build 4 separate triangular face meshes so each has distinct material & emissive hover highlight
+    TETRA_FACES.forEach((tri, idx) => {
+      const geom = new THREE.BufferGeometry();
+      const p0 = TETRA_VERTS[tri[0]];
+      const p1 = TETRA_VERTS[tri[1]];
+      const p2 = TETRA_VERTS[tri[2]];
+      const positions = new Float32Array([...p0, ...p1, ...p2]);
+      const uvs = new Float32Array([0.06, 0.08, 0.94, 0.08, 0.5, 0.86]);
+      geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geom.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geom.computeVertexNormals();
+
+      const canvasTex = createFaceCanvasTexture(idx);
+      const tex = new THREE.CanvasTexture(canvasTex);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: 0.42,
+        metalness: 0.18,
+        emissive: new THREE.Color(GROUPS[idx].palette.rim),
+        emissiveIntensity: 0.0
+      });
+
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.userData.faceIdx = idx;
+      tetraGroup.add(mesh);
+      faceMeshes.push(mesh);
+    });
+
+    // Gold wireframe edges
+    const edgesGeom = new THREE.BufferGeometry();
+    const edgePairs = [
+      [0,1],[0,2],[0,3],[1,2],[2,3],[3,1]
+    ];
+    const edgePos = [];
+    edgePairs.forEach(([a,b]) => edgePos.push(...TETRA_VERTS[a], ...TETRA_VERTS[b]));
+    edgesGeom.setAttribute('position', new THREE.Float32BufferAttribute(edgePos, 3));
+    const edgeLine = new THREE.LineSegments(
+      edgesGeom,
+      new THREE.LineBasicMaterial({ color: 0xd6b26a, transparent: true, opacity: 0.8 })
+    );
+    tetraGroup.add(edgeLine);
+
+    // Raycaster
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    function pickFace(clientX, clientY) {
+      const rect = hubCanvas.getBoundingClientRect();
+      pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, threeCamera);
+      const hits = raycaster.intersectObjects(faceMeshes);
+      return hits.length ? hits[0].object.userData.faceIdx : -1;
+    }
+
+    hubCanvas.addEventListener('pointerdown', e => {
+      if (state.view !== 'hub') return;
+      isDragging = true;
+      dragMoved = false;
+      prevPtr = { x: e.clientX, y: e.clientY };
+      hubCanvas.setPointerCapture(e.pointerId);
+    });
+
+    hubCanvas.addEventListener('pointermove', e => {
+      if (state.view !== 'hub') return;
+      if (isDragging) {
+        const dx = e.clientX - prevPtr.x;
+        const dy = e.clientY - prevPtr.y;
+        if (Math.hypot(dx, dy) > 4) dragMoved = true;
+        vel.y = dx * 0.008;
+        vel.x = dy * 0.008;
+        const qY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), vel.y);
+        const qX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), vel.x);
+        tetraGroup.quaternion.premultiply(qY).premultiply(qX);
+        prevPtr = { x: e.clientX, y: e.clientY };
+      } else {
+        const f = pickFace(e.clientX, e.clientY);
+        setHoveredFace(f);
+      }
+    });
+
+    hubCanvas.addEventListener('pointerup', e => {
+      if (state.view !== 'hub') return;
+      isDragging = false;
+      if (!dragMoved) {
+        e.preventDefault();
+        const f = pickFace(e.clientX, e.clientY);
+        if (f >= 0) setTimeout(() => { if (state.view === 'hub') zoomToFace(f); }, 20);
+      }
+    });
+
+    hubCanvas.addEventListener('pointerleave', () => setHoveredFace(-1));
+
+    window.addEventListener('resize', () => {
+      const nw = hubWrap.clientWidth || window.innerWidth;
+      const nh = hubWrap.clientHeight || window.innerHeight;
+      threeCamera.aspect = nw / nh;
+      threeCamera.updateProjectionMatrix();
+      threeRenderer.setSize(nw, nh, false);
+      if (state.view === 'face-zoom') targetCamZoom = computeZoomDistance();
+    });
+
+    function animateThree() {
+      requestAnimationFrame(animateThree);
+      if (state.view === 'workspace') return;
+
+      // Smooth face highlight
+      faceMeshes.forEach((m, i) => {
+        const targetEm = (i === hoveredFace && state.view === 'hub') ? 0.34 : 0.0;
+        m.material.emissiveIntensity += (targetEm - m.material.emissiveIntensity) * 0.18;
+      });
+
+      if (state.view === 'face-zoom' && targetQuat) {
+        tetraGroup.quaternion.slerp(targetQuat, 0.11);
+        camZoom += (targetCamZoom - camZoom) * 0.11;
+      } else if (state.view === 'hub') {
+        camZoom += (4.6 - camZoom) * 0.11;
+        if (!isDragging) {
+          const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          const idleY = reduced ? 0 : 0.0022;
+          vel.x *= 0.94;
+          vel.y = vel.y * 0.94 + idleY * 0.06;
+          const qY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), vel.y);
+          const qX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), vel.x);
+          tetraGroup.quaternion.premultiply(qY).premultiply(qX);
+        }
+      }
+
+      threeCamera.position.z = camZoom;
+      threeCamera.position.y = state.view === 'face-zoom' ? 0 : 0.12;
+      threeRenderer.render(threeScene, threeCamera);
+    }
+    animateThree();
+  }
+
+  function computeZoomDistance() {
+    const w = hubWrap.clientWidth || window.innerWidth;
+    const h = hubWrap.clientHeight || window.innerHeight;
+    const aspect = w / h;
+    // Triangle height ~1.9, width ~2.2 -> fit ~70% of min screen dimension
+    return aspect < 0.85 ? 2.85 / aspect : 2.55;
+  }
+
+  /* ---- Resilient 2D Canvas 3D Fallback if WebGL/CDN unavailable ---- */
+  let fallbackRot = { x: 0.3, y: -0.45 };
+  function setupFallback2DScene() {
+    const ctx = hubCanvas.getContext('2d');
+    let lastDrawnFaces = [];
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = hubWrap.clientWidth || window.innerWidth;
+      const h = hubWrap.clientHeight || window.innerHeight;
+      hubCanvas.width = w * dpr;
+      hubCanvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    function rotatePt([x, y, z], rx, ry) {
+      // Y then X
+      const cy = Math.cos(ry), sy = Math.sin(ry);
+      const x1 = x * cy + z * sy;
+      const z1 = -x * sy + z * cy;
+      const cx = Math.cos(rx), sx = Math.sin(rx);
+      const y2 = y * cx - z1 * sx;
+      const z2 = y * sx + z1 * cx;
+      return [x1, y2, z2];
+    }
+
+    function ptInTri(px, py, a, b, c) {
+      const d1 = (px - b.x) * (a.y - b.y) - (a.x - b.x) * (py - b.y);
+      const d2 = (px - c.x) * (b.y - c.y) - (b.x - c.x) * (py - c.y);
+      const d3 = (px - a.x) * (c.y - a.y) - (c.x - a.x) * (py - a.y);
+      const hasNeg = (d1 < 0) || (d2 < 0) || (d3 < 0);
+      const hasPos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+      return !(hasNeg && hasPos);
+    }
+
+    hubCanvas.addEventListener('pointerdown', e => {
+      if (state.view !== 'hub') return;
+      isDragging = true; dragMoved = false;
+      prevPtr = { x: e.clientX, y: e.clientY };
+    });
+    hubCanvas.addEventListener('pointermove', e => {
+      if (state.view !== 'hub') return;
+      if (isDragging) {
+        const dx = e.clientX - prevPtr.x;
+        const dy = e.clientY - prevPtr.y;
+        if (Math.hypot(dx, dy) > 4) dragMoved = true;
+        fallbackRot.y += dx * 0.009;
+        fallbackRot.x += dy * 0.009;
+        prevPtr = { x: e.clientX, y: e.clientY };
+      } else {
+        const rect = hubCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        let hit = -1;
+        for (const f of lastDrawnFaces) {
+          if (ptInTri(mx, my, f.pts[0], f.pts[1], f.pts[2])) { hit = f.idx; break; }
+        }
+        setHoveredFace(hit);
+      }
+    });
+    hubCanvas.addEventListener('pointerup', e => {
+      if (state.view !== 'hub') return;
+      isDragging = false;
+      if (!dragMoved) {
+        e.preventDefault();
+        const rect = hubCanvas.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        for (const f of lastDrawnFaces) {
+          if (ptInTri(mx, my, f.pts[0], f.pts[1], f.pts[2])) {
+            const targetIdx = f.idx;
+            setTimeout(() => { if (state.view === 'hub') zoomToFace(targetIdx); }, 20);
+            break;
+          }
+        }
+      }
+    });
+
+    function loop2D() {
+      requestAnimationFrame(loop2D);
+      if (state.view === 'workspace') return;
+      const w = hubWrap.clientWidth || window.innerWidth;
+      const h = hubWrap.clientHeight || window.innerHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.view === 'hub' && !isDragging) fallbackRot.y += 0.004;
+      const scale = Math.min(w, h) * (state.view === 'face-zoom' ? 0.34 : 0.22);
+      const rVerts = TETRA_VERTS.map(v => rotatePt(v, fallbackRot.x, fallbackRot.y));
+      const proj = rVerts.map(([x, y, z]) => {
+        const pz = 4.5 - z;
+        const f = (scale * 3.5) / Math.max(pz, 1);
+        return { x: w / 2 + x * f, y: h / 2 - y * f, z };
+      });
+
+      const faces = [];
+      TETRA_FACES.forEach((tri, idx) => {
+        const a = proj[tri[0]], b = proj[tri[1]], c = proj[tri[2]];
+        const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        if (cross < 0) {
+          const avgZ = (a.z + b.z + c.z) / 3;
+          faces.push({ idx, pts: [a, b, c], avgZ });
+        }
+      });
+      faces.sort((a, b) => a.avgZ - b.avgZ);
+      lastDrawnFaces = [...faces].reverse();
+
+      faces.forEach(f => {
+        const g = GROUPS[f.idx];
+        const [a, b, c] = f.pts;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.closePath();
+        ctx.fillStyle = g.palette.bg;
+        ctx.fill();
+        if (hoveredFace === f.idx) {
+          ctx.fillStyle = 'rgba(214,178,106,0.22)';
+          ctx.fill();
+        }
+        ctx.lineWidth = hoveredFace === f.idx ? 4 : 2;
+        ctx.strokeStyle = g.palette.rim;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.clip();
+        const cx = (a.x + b.x + c.x) / 3;
+        const cy = (a.y + b.y + c.y) / 3;
+        ctx.fillStyle = g.palette.rim;
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 12px "Cinzel", serif';
+        ctx.fillText(g.roman, cx, cy - 12);
+        ctx.fillStyle = g.palette.ink;
+        ctx.font = 'bold 12px "Cinzel", serif';
+        const parts = g.short.toUpperCase().split('&');
+        if (parts.length === 2) {
+          ctx.fillText(`${parts[0].trim()} &`, cx, cy + 5);
+          ctx.fillText(parts[1].trim(), cx, cy + 20);
+        } else {
+          ctx.fillText(g.short.toUpperCase(), cx, cy + 8);
+        }
+        ctx.restore();
+        ctx.restore();
+      });
+    }
+    loop2D();
+  }
+
+  function setHoveredFace(idx) {
+    if (hoveredFace === idx) return;
+    hoveredFace = idx;
+    if (idx >= 0 && state.view === 'hub') {
+      hoverLabelEl.textContent = `${GROUPS[idx].title}  —  Click to Zoom`;
+      hoverLabelEl.classList.add('visible');
+      hubCanvas.style.cursor = 'pointer';
+    } else {
+      hoverLabelEl.classList.remove('visible');
+      hubCanvas.style.cursor = isDragging ? 'grabbing' : 'grab';
+    }
+  }
+
+  /* ==================== MINI 3D TETRAHEDRON RETURN BUTTON ==================== */
+  function initMiniTetra() {
+    const miniCanvas = document.getElementById('mini-tetra-canvas');
+    const ctx = miniCanvas.getContext('2d');
+    let angle = 0;
+
+    function drawMini() {
+      requestAnimationFrame(drawMini);
+      if (state.view !== 'workspace') return;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduced) angle += 0.018;
+
+      const w = 96, h = 96;
+      ctx.clearRect(0, 0, w, h);
+
+      const cy = Math.cos(angle), sy = Math.sin(angle);
+      const rx = 0.35, cx = Math.cos(rx), sx = Math.sin(rx);
+      const proj = TETRA_VERTS.map(([x, y, z]) => {
+        const x1 = x * cy + z * sy;
+        const z1 = -x * sy + z * cy;
+        const y2 = y * cx - z1 * sx;
+        const z2 = y * sx + z1 * cx;
+        const f = 54 / (3.4 - z2);
+        return { x: w / 2 + x1 * f, y: h / 2 - y2 * f, z: z2 };
+      });
+
+      const faces = [];
+      TETRA_FACES.forEach((tri, idx) => {
+        const a = proj[tri[0]], b = proj[tri[1]], c = proj[tri[2]];
+        const cross = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        if (cross < 0) faces.push({ idx, pts: [a, b, c], z: (a.z + b.z + c.z) / 3 });
+      });
+      faces.sort((a, b) => a.z - b.z);
+
+      faces.forEach(f => {
+        const g = GROUPS[f.idx];
+        ctx.beginPath();
+        ctx.moveTo(f.pts[0].x, f.pts[0].y);
+        ctx.lineTo(f.pts[1].x, f.pts[1].y);
+        ctx.lineTo(f.pts[2].x, f.pts[2].y);
+        ctx.closePath();
+        ctx.fillStyle = g.palette.bg;
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#d6b26a';
+        ctx.stroke();
+      });
+    }
+    drawMini();
+  }
+
+  /* ==================== NAVIGATION & TRANSITIONS ==================== */
+  let zoomOpenedAt = 0;
+  let zoomPointerTimer = null;
+
+  function zoomToFace(faceIdx) {
+    state.view = 'face-zoom';
+    state.activeGroupIdx = faceIdx;
+    zoomOpenedAt = performance.now();
+    setHoveredFace(-1);
+
+    if (zoomPointerTimer) clearTimeout(zoomPointerTimer);
+    zoomOverlayEl.style.pointerEvents = 'none';
+
+    if (threeReady) {
+      targetQuat = computeFaceTargetQuat(faceIdx);
+      targetCamZoom = computeZoomDistance();
+    }
+
+    const g = GROUPS[faceIdx];
+    document.getElementById('zoom-eyebrow').textContent = `FACE ${g.roman} OF IV`;
+    document.getElementById('zoom-title').textContent = g.short;
+    const subEl = document.getElementById('zoom-subzones');
+    subEl.innerHTML = '';
+
+    g.ciphers.forEach((c, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'subzone-btn';
+      const isSolved = !!store.solved[c.id];
+      btn.innerHTML = `
+        <div class="subzone-num">${i + 1}</div>
+        <div class="subzone-info">
+          <div class="subzone-name">${c.name} ${isSolved ? '<span class="solved-tag">Cracked</span>' : ''}</div>
+          <p class="subzone-desc">${c.desc}</p>
+        </div>
+        <span style="color:var(--hub-gold);font-family:'Space Mono',monospace;font-size:16px;">→</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (performance.now() - zoomOpenedAt < 380) return;
+        launchCipher(c.id);
+      });
+      subEl.appendChild(btn);
+    });
+
+    document.querySelectorAll('.face-pill').forEach((p, idx) => {
+      p.classList.toggle('active', idx === faceIdx);
+    });
+
+    zoomOverlayEl.classList.add('active');
+    zoomOverlayEl.setAttribute('aria-hidden', 'false');
+    zoomPointerTimer = setTimeout(() => {
+      if (state.view === 'face-zoom') {
+        zoomOverlayEl.style.pointerEvents = 'auto';
+      }
+    }, 340);
+  }
+
+  function zoomOutToHub() {
+    if (zoomPointerTimer) clearTimeout(zoomPointerTimer);
+    zoomOverlayEl.style.pointerEvents = '';
+    state.view = 'hub';
+    state.activeGroupIdx = null;
+    targetQuat = null;
+    document.querySelectorAll('.face-pill').forEach(p => p.classList.remove('active'));
+    zoomOverlayEl.classList.remove('active');
+    zoomOverlayEl.setAttribute('aria-hidden', 'true');
+  }
+
+  function playEraTransition(type, onMidpoint) {
+    const overlay = document.getElementById('transition-overlay');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      onMidpoint();
+      return;
+    }
+
+    overlay.innerHTML = '';
+    if (type === 'iris') {
+      overlay.innerHTML = '<div class="trans-iris"></div>';
+    } else if (type === 'vellum') {
+      overlay.innerHTML = '<div class="trans-vellum"></div>';
+    } else if (type === 'ledger') {
+      overlay.innerHTML = '<div class="trans-ledger"><div></div><div></div></div>';
+    } else {
+      const chars = 'TETRACIPHER*'.split('');
+      overlay.innerHTML = `<div class="trans-flaps">${chars.map(ch => `<div class="trans-flap-cell">${ch}</div>`).join('')}</div>`;
+    }
+
+    overlay.classList.add('active');
+    setTimeout(() => onMidpoint(), 320);
+    setTimeout(() => {
+      overlay.classList.remove('active');
+      overlay.innerHTML = '';
+    }, 700);
+  }
+
+  function applyScanPayloadToState(cipherId, payload) {
+    const rawText = (payload && typeof payload.text === 'string') ? payload.text : '';
+    state.lastCipherLoaded = cipherId;
+    state.direction = 'decode';
+
+    if (cipherId === 'homophonic' && !state.homoMap) {
+      initDefaultHomoMap();
+    }
+    if (cipherId === 'caesar' && typeof payload.suggestedShift === 'number') {
+      state.caesarShift = mod(payload.suggestedShift, 26);
+    }
+    if (cipherId === 'polybius' && (payload.suggestedVariant === '1-5' || payload.suggestedVariant === 'A-E')) {
+      state.polyCoords = payload.suggestedVariant;
+    }
+    if (cipherId === 'baconian') {
+      if (payload.suggestedVariant === '24' || payload.suggestedVariant === '26') {
+        state.baconVariant = Number(payload.suggestedVariant);
+      }
+      if (payload.isMixedCaseBacon && rawText) {
+        state.baconCoverText = rawText;
+        const letters = rawText.replace(/[^a-zA-Z]/g, '');
+        const ab = letters.split('').map(ch => {
+          const isUp = ch === ch.toUpperCase();
+          return (state.baconCoverUpperIsB ? isUp : !isUp) ? 'B' : 'A';
+        }).join('');
+        state.input = (ab.match(/.{1,5}/g) || []).join(' ');
+        return;
+      }
+    }
+    state.input = rawText;
+  }
+
+  function launchCipher(cipherId, scanInit = null) {
+    const info = ALL_CIPHERS.find(c => c.id === cipherId);
+    if (!info) return;
+
+    playEraTransition(info.group.transition, () => {
+      state.view = 'workspace';
+      state.activeCipherId = cipherId;
+      state.activeSample = null;
+      state.hintVisible = false;
+
+      document.getElementById('hub-screen').classList.add('hidden');
+      const ws = document.getElementById('workspace-screen');
+      ws.setAttribute('data-era', info.group.era);
+      ws.classList.add('active');
+
+      document.getElementById('ws-breadcrumb').textContent = info.group.title;
+      document.getElementById('ws-title').textContent = info.name;
+
+      // Load saved scratchpad
+      document.getElementById('analyst-scratchpad').value = store.scratchpads[cipherId] || '';
+
+      if (scanInit) {
+        applyScanPayloadToState(cipherId, scanInit);
+      } else if (!state.input || state.lastCipherLoaded !== cipherId) {
+        state.lastCipherLoaded = cipherId;
+        state.direction = 'encode';
+        if (cipherId === 'pigpen') state.input = 'SECRET';
+        else if (cipherId === 'baconian') { state.direction = 'decode'; state.input = 'AABAA ABBBB AABAA ABBAA'; }
+        else if (cipherId === 'homophonic') { initDefaultHomoMap(); state.input = 'THE CROWN'; }
+        else if (cipherId === 'aristocrat') {
+          SAMPLE_MYSTERIES.aristocrat.setup();
+          state.activeSample = SAMPLE_MYSTERIES.aristocrat;
+        } else {
+          state.input = 'HELLO TETRA';
+        }
+      }
+
+      document.getElementById('main-input').value = state.input;
+      renderWorkspace();
+    });
+  }
+
+  function openNativeScanner(mode) {
+    const activeInfo = state.activeCipherId ? ALL_CIPHERS.find(c => c.id === state.activeCipherId) : null;
+    if (window.TetraAndroidBridge && typeof window.TetraAndroidBridge.openScanner === 'function') {
+      window.TetraAndroidBridge.openScanner(
+        mode === 'cipher' ? 'cipher' : 'hub',
+        state.activeCipherId || '',
+        activeInfo ? activeInfo.name : ''
+      );
+      return;
+    }
+    const hint = document.querySelector('.hub-hint-line');
+    if (hint && mode === 'hub') {
+      hint.textContent = 'Camera OCR scanner requires Android device bridge.';
+    }
+  }
+
+  window.tetraReceiveScan = function (rawPayload) {
+    let payload = rawPayload;
+    if (typeof rawPayload === 'string') {
+      try { payload = JSON.parse(rawPayload); } catch (_) { return; }
+    }
+    if (!payload || typeof payload !== 'object') return;
+
+    const searchRes = document.getElementById('hub-search-results');
+    if (searchRes) searchRes.classList.remove('open');
+
+    if (payload.mode === 'hub' && payload.cipherId) {
+      if (state.view === 'face-zoom') zoomOutToHub();
+      launchCipher(payload.cipherId, payload);
+    } else if (state.view === 'workspace' && state.activeCipherId) {
+      applyScanPayloadToState(state.activeCipherId, payload);
+      document.getElementById('main-input').value = state.input;
+      renderWorkspace();
+    } else if (payload.cipherId) {
+      launchCipher(payload.cipherId, payload);
+    }
+  };
+
+  function returnFromWorkspace() {
+    document.getElementById('workspace-screen').classList.remove('active');
+    document.getElementById('hub-screen').classList.remove('hidden');
+    zoomOutToHub();
+    updateProgressUI();
+  }
+
+  // Expose Android BackHandler hook
+  window.tetraHandleBack = function () {
+    if (state.view === 'workspace') {
+      returnFromWorkspace();
+      return 'handled';
+    }
+    if (state.view === 'face-zoom') {
+      zoomOutToHub();
+      return 'handled';
+    }
+    return 'exit';
+  };
+
+  /* ==================== WORKSPACE RENDERING ==================== */
+  function updateProgressUI() {
+    const count = Object.keys(store.solved).length;
+    document.getElementById('hub-progress-text').textContent = `${count} / 12 Solved`;
+  }
+
+  function renderWorkspace() {
+    const id = state.activeCipherId;
+    if (!id) return;
+
+    // Header toggles
+    document.getElementById('dir-decode-btn').classList.toggle('active', state.direction === 'decode');
+    document.getElementById('dir-encode-btn').classList.toggle('active', state.direction === 'encode');
+    document.getElementById('dir-badge').textContent = state.direction.toUpperCase();
+    document.getElementById('io-input-label').textContent = state.direction === 'decode' ? 'Ciphertext Input' : 'Plaintext Input';
+    document.getElementById('io-output-label').textContent = state.direction === 'decode' ? 'Decoded Plaintext' : 'Encoded Ciphertext';
+
+    const isExplorer = store.mode === 'explorer';
+    document.getElementById('mode-explorer-btn').classList.toggle('active', isExplorer);
+    document.getElementById('mode-analyst-btn').classList.toggle('active', !isExplorer);
+    document.getElementById('explorer-clue-box').style.display = isExplorer ? 'block' : 'none';
+    document.getElementById('cryptanalyst-panel').classList.toggle('visible', !isExplorer);
+
+    // Mystery Banner
+    const mb = document.getElementById('mystery-banner');
+    if (state.activeSample) {
+      mb.classList.add('visible');
+      document.getElementById('mystery-title').textContent = `Mystery: ${state.activeSample.title}`;
+      document.getElementById('mystery-story').textContent = state.activeSample.story;
+      const hb = document.getElementById('mystery-hint-box');
+      hb.style.display = state.hintVisible ? 'block' : 'none';
+      hb.innerHTML = `<strong>Clue:</strong> ${state.activeSample.hint}`;
+    } else {
+      mb.classList.remove('visible');
+    }
+
+    // Compute Output + Explorer Clue
+    const result = computeCipherOutput(id);
+    document.getElementById('main-output').textContent = result.output || '—';
+    document.getElementById('io-char-count').textContent = `${state.input.length} chars`;
+    document.getElementById('explorer-clue-box').innerHTML = result.clue;
+    document.getElementById('extra-visual-output').innerHTML = result.extraHtml || '';
+
+    // Check Mystery Solution
+    if (state.activeSample && state.direction === 'decode') {
+      const cleanOut = cleanAZ(result.output);
+      const cleanTarget = cleanAZ(state.activeSample.target);
+      const matched = (id === 'polybius' || id === 'playfair')
+        ? cleanOut.replace(/J/g, 'I').replace(/X$/, '') === cleanTarget.replace(/J/g, 'I')
+        : (id === 'baconian' && state.baconVariant === 24)
+          ? cleanOut.replace(/J/g, 'I').replace(/V/g, 'U') === cleanTarget.replace(/J/g, 'I').replace(/V/g, 'U')
+          : cleanOut === cleanTarget;
+
+      const solvedPill = document.getElementById('mystery-solved-pill');
+      if (matched) {
+        solvedPill.style.display = 'inline-flex';
+        if (!store.solved[id]) {
+          store.solved[id] = true;
+          saveStore();
+          updateProgressUI();
+        }
+      } else {
+        solvedPill.style.display = 'none';
+      }
+    }
+
+    // Render Interactive Instrument
+    renderInstrument(id, result);
+
+    // Render Cryptanalyst Telemetry
+    if (!isExplorer) {
+      renderCryptanalystTelemetry(state.direction === 'decode' ? state.input : result.output);
+    }
+  }
+
+  function computeCipherOutput(id) {
+    const txt = state.input || '';
+    const dir = state.direction;
+    let output = '';
+    let clue = '';
+    let extraHtml = '';
+
+    switch (id) {
+      case 'caesar': {
+        output = caesarTransform(txt, state.caesarShift, dir);
+        const sampleChar = cleanAZ(txt)[0] || 'A';
+        const resChar = caesarTransform(sampleChar, state.caesarShift, dir);
+        clue = `<strong>Explorer Trace:</strong> Each letter shifts ${dir === 'encode' ? '+' : '−'}${state.caesarShift} around the 26-letter ring. Example: <strong>${sampleChar} → ${resChar}</strong>.`;
+        break;
+      }
+      case 'atbash': {
+        output = atbashTransform(txt);
+        const sampleChar = cleanAZ(txt)[0] || 'A';
+        const resChar = atbashTransform(sampleChar);
+        clue = `<strong>Explorer Trace:</strong> Atbash folds the alphabet in half like a mirror: A↔Z, B↔Y, C↔X. Example: <strong>${sampleChar} ↔ ${resChar}</strong>.`;
+        break;
+      }
+      case 'affine': {
+        output = affineTransform(txt, state.affineA, state.affineB, dir);
+        const inv = modInverse(state.affineA, 26);
+        const ch = cleanAZ(txt)[0] || 'A';
+        const x = ALPHA.indexOf(ch);
+        const y = dir === 'encode' ? mod(state.affineA * x + state.affineB, 26) : mod(inv * (x - state.affineB), 26);
+        clue = dir === 'encode'
+          ? `<strong>Explorer Trace:</strong> ${ch} = ${x}. Compute (${state.affineA}×${x} + ${state.affineB}) mod 26 = ${y} → <strong>${ALPHA[y]}</strong>.`
+          : `<strong>Explorer Trace:</strong> ${ch} = ${x}, inverse a⁻¹ = ${inv}. Compute ${inv}×(${x} − ${state.affineB}) mod 26 = ${y} → <strong>${ALPHA[y]}</strong>.`;
+        break;
+      }
+      case 'pigpen': {
+        const clean = txt.toUpperCase();
+        output = clean;
+        const glyphs = clean.split('').map(ch => {
+          if (ch === ' ') return '<span style="width:18px;display:inline-block;"></span>';
+          if (/[A-Z]/.test(ch)) return `<span title="${ch}" style="display:inline-flex;padding:3px;border-radius:6px;background:var(--surface);">${pigpenSvg(ch, 26)}</span>`;
+          return '';
+        }).join('');
+        extraHtml = `<div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:4px;">Pigpen Symbol Stream</div><div class="pigpen-stream">${glyphs || '<span style="color:var(--muted)">Tap shapes on the keypad...</span>'}</div>`;
+        clue = `<strong>Explorer Trace:</strong> No dots = first grid/X (A–I, S–V). Single dot = second grid/X (J–R, W–Z). Tap shapes on the keypad to transcribe!`;
+        break;
+      }
+      case 'baconian': {
+        if (dir === 'encode') {
+          output = encodeBacon(txt, state.baconVariant);
+          clue = `<strong>Explorer Trace:</strong> Every letter becomes a 5-letter binary code of A (0) and B (1) using ${state.baconVariant}-letter mode.`;
+        } else {
+          output = decodeBacon(txt, state.baconVariant);
+          clue = `<strong>Explorer Trace:</strong> Group every 5 A/B symbols into a binary number (AAAAA=0 → A, AAAAB=1 → B). Or use the Formatting Detector to spot hidden capital letters!`;
+        }
+        break;
+      }
+      case 'polybius': {
+        output = polybiusTransform(txt, state.polyKeyword, state.polyIJ, state.polyCoords, dir);
+        clue = `<strong>Explorer Trace:</strong> Read Row first, then Column on the 5×5 square. Tap any grid cell to insert its ${dir === 'encode' ? 'letter' : 'coordinates'}!`;
+        break;
+      }
+      case 'vigenere': {
+        output = vigenereTransform(txt, state.vigKeyword, dir);
+        const key = cleanAZ(state.vigKeyword) || 'A';
+        const cleanIn = cleanAZ(txt);
+        const idx = Math.min(state.vigActiveIdx, Math.max(0, cleanIn.length - 1));
+        const inCh = cleanIn[idx] || 'A';
+        const kCh = key[idx % key.length];
+        const outCh = vigenereTransform(inCh, kCh, dir);
+        clue = `<strong>Explorer Trace:</strong> Position #${idx + 1}: Key letter <strong>${kCh}</strong> + ${dir === 'encode' ? 'Plain' : 'Cipher'} <strong>${inCh}</strong> → <strong>${outCh}</strong> (highlighted on the Tabula Recta!).`;
+        break;
+      }
+      case 'beaufort': {
+        output = beaufortTransform(txt, state.beaufortKeyword, state.beaufortVariant);
+        const key = cleanAZ(state.beaufortKeyword) || 'A';
+        const cleanIn = cleanAZ(txt);
+        const idx = Math.min(state.beaufortActiveIdx, Math.max(0, cleanIn.length - 1));
+        const inCh = cleanIn[idx] || 'A';
+        const kCh = key[idx % key.length];
+        const outCh = beaufortTransform(inCh, kCh, state.beaufortVariant);
+        clue = state.beaufortVariant === 'beaufort'
+          ? `<strong>Explorer Trace:</strong> Beaufort is reciprocal: C = (Key − Input) mod 26. Here (${kCh} − ${inCh}) mod 26 → <strong>${outCh}</strong>.`
+          : `<strong>Explorer Trace:</strong> Porta swaps A–M with N–Z depending on key pair (${kCh}). Here ${inCh} ↔ <strong>${outCh}</strong>.`;
+        break;
+      }
+      case 'playfair': {
+        const det = playfairTransformDetailed(txt, state.playfairKeyword, dir);
+        output = det.output;
+        const step = det.steps[state.playfairActiveDigram] || det.steps[0];
+        clue = step
+          ? `<strong>Explorer Trace:</strong> Pair <strong>${step.a}${step.b}</strong> uses the <strong>${step.rule.toUpperCase()}</strong> rule → <strong>${step.o1}${step.o2}</strong>. Click any digram tile to inspect it on the 5×5 square!`
+          : `<strong>Explorer Trace:</strong> Playfair encrypts pairs of letters (digrams) and inserts X between identical pairs.`;
+        break;
+      }
+      case 'aristocrat': {
+        if (dir === 'decode') {
+          output = txt.toUpperCase().replace(/[A-Z]/g, ch => state.aristoMap[ch] ? state.aristoMap[ch] : '_');
+        } else {
+          const rev = {};
+          Object.entries(state.aristoMap).forEach(([c, p]) => { if (p) rev[p] = c; });
+          output = txt.toUpperCase().replace(/[A-Z]/g, ch => rev[ch] || ch);
+        }
+        clue = `<strong>Explorer Trace:</strong> Tap any letter tile (or ciphertext letter) and assign its suspected plaintext partner. Watch for 1-letter words (A, I) and frequent E, T, A!`;
+        break;
+      }
+      case 'homophonic': {
+        initDefaultHomoMap();
+        output = dir === 'encode' ? encodeHomophonic(txt, state.homoMap) : decodeHomophonic(txt, state.homoMap);
+        clue = `<strong>Explorer Trace:</strong> High-frequency letters (like E and T) have several 2-digit codes so spies can’t count which number appears most!`;
+        break;
+      }
+      case 'transposition': {
+        if (state.transMode === 'rail') {
+          output = railFenceTransform(txt, state.railCount, state.railOffset, dir);
+          clue = `<strong>Explorer Trace:</strong> Letters bounce diagonally across ${state.railCount} rails (zigzag) and are read off horizontally rail-by-rail.`;
+        } else {
+          output = columnarDetails(txt, state.colKeyword, dir).output;
+          clue = `<strong>Explorer Trace:</strong> Text fills rows under keyword "${cleanAZ(state.colKeyword) || 'KEY'}", then columns are read out in alphabetical rank order!`;
+        }
+        break;
+      }
+    }
+    return { output, clue, extraHtml };
+  }
+
+  /* ==================== INTERACTIVE INSTRUMENTS PER CIPHER ==================== */
+  function renderInstrument(id, result) {
+    const body = document.getElementById('instrument-body');
+    const title = document.getElementById('instrument-title');
+    const badge = document.getElementById('instrument-badge');
+
+    if (id === 'caesar') {
+      title.textContent = 'Concentric Caesar Wheel';
+      badge.textContent = `Shift = ${state.caesarShift}`;
+      renderCaesarInstrument(body);
+    } else if (id === 'atbash') {
+      title.textContent = 'Mirror Alphabet Bridge';
+      badge.textContent = 'A ↔ Z';
+      renderAtbashInstrument(body);
+    } else if (id === 'affine') {
+      title.textContent = 'Modular Equation Engine';
+      badge.textContent = `a=${state.affineA}, b=${state.affineB}`;
+      renderAffineInstrument(body);
+    } else if (id === 'pigpen') {
+      title.textContent = '26-Key Visual Symbol Keypad';
+      badge.textContent = 'Masonic Chambers';
+      renderPigpenInstrument(body);
+    } else if (id === 'baconian') {
+      title.textContent = 'A/B Tactile Pad & Case Detector';
+      badge.textContent = `${state.baconVariant}-Letter`;
+      renderBaconianInstrument(body);
+    } else if (id === 'polybius') {
+      title.textContent = '5×5 Polybius Coordinate Grid';
+      badge.textContent = state.polyCoords;
+      renderPolybiusInstrument(body);
+    } else if (id === 'vigenere') {
+      title.textContent = '26×26 Tabula Recta & IoC';
+      badge.textContent = `Key: ${cleanAZ(state.vigKeyword) || 'A'}`;
+      renderVigenereInstrument(body);
+    } else if (id === 'beaufort') {
+      title.textContent = 'Beaufort / Porta Matrix';
+      badge.textContent = state.beaufortVariant.toUpperCase();
+      renderBeaufortInstrument(body);
+    } else if (id === 'playfair') {
+      title.textContent = 'Playfair 5×5 & Digram Splitter';
+      badge.textContent = `Key: ${cleanAZ(state.playfairKeyword) || 'A'}`;
+      renderPlayfairInstrument(body);
+    } else if (id === 'aristocrat') {
+      title.textContent = 'Aristocrat Tile Board & Pattern Helper';
+      badge.textContent = `${Object.values(state.aristoMap).filter(Boolean).length}/26 Assigned`;
+      renderAristocratInstrument(body);
+    } else if (id === 'homophonic') {
+      title.textContent = 'Homophonic Multi-Token Slots';
+      badge.textContent = '2-Digit Tokens';
+      renderHomophonicInstrument(body);
+    } else if (id === 'transposition') {
+      title.textContent = 'Rail Fence & Columnar Matrix';
+      badge.textContent = state.transMode === 'rail' ? `${state.railCount} Rails` : 'Columnar';
+      renderTranspositionInstrument(body);
+    }
+  }
+
+  /* ---- 1. Caesar Wheel + Brute Force ---- */
+  function renderCaesarInstrument(el) {
+    const sampleP = cleanAZ(state.input)[0] || 'A';
+    const sampleC = caesarTransform(sampleP, state.caesarShift, state.direction);
+    const rotDeg = -(state.caesarShift * (360 / 26));
+
+    // Build SVG dual ring
+    let outerLabels = '', innerLabels = '';
+    for (let i = 0; i < 26; i++) {
+      const ang = (i / 26) * Math.PI * 2 - Math.PI / 2;
+      const ox = 140 + Math.cos(ang) * 116;
+      const oy = 140 + Math.sin(ang) * 116;
+      const ix = 140 + Math.cos(ang) * 76;
+      const iy = 140 + Math.sin(ang) * 76;
+      const ch = ALPHA[i];
+      const hiOut = ch === sampleP ? 'fill="var(--accent)" font-weight="800"' : 'fill="var(--ink)"';
+      const innerCh = ALPHA[mod(i + state.caesarShift, 26)];
+      const hiIn = (ch === sampleP) ? 'fill="var(--accent-2)" font-weight="800"' : 'fill="var(--ink)"';
+      outerLabels += `<text x="${ox.toFixed(1)}" y="${(oy + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-family="Space Mono, monospace" ${hiOut}>${ch}</text>`;
+      innerLabels += `<text x="${ix.toFixed(1)}" y="${(iy + 4).toFixed(1)}" text-anchor="middle" font-size="10" font-family="Space Mono, monospace" ${hiIn}>${innerCh}</text>`;
+    }
+
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;">
+        <svg viewBox="0 0 280 280" style="width:min(260px,100%);height:auto;">
+          <circle cx="140" cy="140" r="132" fill="var(--bg)" stroke="var(--accent)" stroke-width="2.5"/>
+          <circle cx="140" cy="140" r="98" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5"/>
+          <circle cx="140" cy="140" r="54" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>
+          ${outerLabels}
+          ${innerLabels}
+          <text x="140" y="135" text-anchor="middle" font-size="12" font-family="Cinzel, serif" fill="var(--muted)">SHIFT</text>
+          <text x="140" y="156" text-anchor="middle" font-size="22" font-weight="700" font-family="Space Mono, monospace" fill="var(--accent)">+${state.caesarShift}</text>
+        </svg>
+
+        <div class="control-row" style="width:100%;justify-content:space-between;">
+          <div class="stepper">
+            <button type="button" id="caesar-dec">−</button>
+            <span class="val">${state.caesarShift}</span>
+            <button type="button" id="caesar-inc">+</button>
+          </div>
+          <input type="range" min="0" max="25" value="${state.caesarShift}" id="caesar-slider" style="flex:1;accent-color:var(--accent);" aria-label="Caesar shift slider"/>
+          <button type="button" class="action-btn ghost" id="caesar-rot13">ROT13</button>
+        </div>
+
+        <button type="button" class="action-btn ghost" id="caesar-bf-toggle" style="width:100%;">
+          ${state.bruteForceOpen ? '▲ Hide' : '▼ Brute Force All 25 Shifts'}
+        </button>
+
+        <div class="bf-drawer" id="caesar-bf-drawer" style="display:${state.bruteForceOpen ? 'block' : 'none'};width:100%;"></div>
+      </div>
+    `;
+
+    el.querySelector('#caesar-dec').onclick = () => { state.caesarShift = mod(state.caesarShift - 1, 26); renderWorkspace(); };
+    el.querySelector('#caesar-inc').onclick = () => { state.caesarShift = mod(state.caesarShift + 1, 26); renderWorkspace(); };
+    el.querySelector('#caesar-slider').oninput = e => { state.caesarShift = Number(e.target.value); renderWorkspace(); };
+    el.querySelector('#caesar-rot13').onclick = () => { state.caesarShift = 13; renderWorkspace(); };
+    el.querySelector('#caesar-bf-toggle').onclick = () => { state.bruteForceOpen = !state.bruteForceOpen; renderWorkspace(); };
+
+    if (state.bruteForceOpen) {
+      const drawer = el.querySelector('#caesar-bf-drawer');
+      const rows = [];
+      for (let s = 1; s <= 25; s++) {
+        const cand = caesarTransform(state.input, s, 'decode');
+        rows.push({ s, cand, score: chiScoreEnglish(cand) });
+      }
+      const bestScore = Math.min(...rows.map(r => r.score));
+      drawer.innerHTML = rows.map(r => `
+        <div class="bf-row ${r.score === bestScore ? 'best' : ''}" data-shift="${r.s}">
+          <span style="min-width:46px;color:var(--accent);font-weight:700;">#${String(r.s).padStart(2,'0')}</span>
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(r.cand)}</span>
+          ${r.score === bestScore ? '<span class="panel-badge">Best Match</span>' : ''}
+        </div>
+      `).join('');
+      drawer.querySelectorAll('.bf-row').forEach(row => {
+        row.onclick = () => {
+          state.caesarShift = Number(row.dataset.shift);
+          state.direction = 'decode';
+          renderWorkspace();
+        };
+      });
+    }
+  }
+
+  /* ---- 2. Atbash ---- */
+  function renderAtbashInstrument(el) {
+    const activeChar = cleanAZ(state.input)[0] || 'A';
+    let tiles = '';
+    for (let i = 0; i < 13; i++) {
+      const top = ALPHA[i];
+      const bot = ALPHA[25 - i];
+      const isAct = (top === activeChar || bot === activeChar);
+      tiles += `
+        <div class="atbash-pair ${isAct ? 'active' : ''}" data-ch="${top}">
+          <strong>${top}</strong>
+          <span style="opacity:0.65;font-size:10px;">↕</span>
+          <strong>${bot}</strong>
+        </div>
+      `;
+    }
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="atbash-bridge">${tiles}</div>
+        <button type="button" class="action-btn" id="atbash-flip-btn">⇄ One-Click Reciprocal Flip</button>
+      </div>
+    `;
+    el.querySelectorAll('.atbash-pair').forEach(p => {
+      p.onclick = () => {
+        state.input += p.dataset.ch;
+        document.getElementById('main-input').value = state.input;
+        renderWorkspace();
+      };
+    });
+    el.querySelector('#atbash-flip-btn').onclick = () => {
+      state.input = atbashTransform(state.input);
+      document.getElementById('main-input').value = state.input;
+      renderWorkspace();
+    };
+  }
+
+  /* ---- 3. Affine ---- */
+  function renderAffineInstrument(el) {
+    const inv = modInverse(state.affineA, 26);
+    const aIdx = COPRIMES_26.indexOf(state.affineA);
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="padding:12px;border-radius:10px;background:var(--bg);border:1px solid var(--border);font-family:var(--font-mono);font-size:13px;line-height:1.6;">
+          <div><strong>Encode:</strong> E(x) = (${state.affineA}·x + ${state.affineB}) mod 26</div>
+          <div><strong>Decode:</strong> D(y) = ${inv}·(y − ${state.affineB}) mod 26 <span style="color:var(--muted)">(a⁻¹ = ${inv})</span></div>
+        </div>
+
+        <div class="control-row" style="justify-content:space-between;">
+          <div>
+            <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:4px;">Multiplier a (coprime to 26)</div>
+            <div class="stepper">
+              <button type="button" id="aff-a-dec">−</button>
+              <span class="val">${state.affineA}</span>
+              <button type="button" id="aff-a-inc">+</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:4px;">Shift b (0–25)</div>
+            <div class="stepper">
+              <button type="button" id="aff-b-dec">−</button>
+              <span class="val">${state.affineB}</span>
+              <button type="button" id="aff-b-inc">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:4px;">
+          ${COPRIMES_26.map(c => `<button type="button" class="seg-btn ${c === state.affineA ? 'active' : ''}" data-a="${c}" style="border:1px solid var(--border);">${c}</button>`).join('')}
+        </div>
+      </div>
+    `;
+    el.querySelector('#aff-a-dec').onclick = () => {
+      state.affineA = COPRIMES_26[mod(aIdx - 1, COPRIMES_26.length)];
+      renderWorkspace();
+    };
+    el.querySelector('#aff-a-inc').onclick = () => {
+      state.affineA = COPRIMES_26[mod(aIdx + 1, COPRIMES_26.length)];
+      renderWorkspace();
+    };
+    el.querySelector('#aff-b-dec').onclick = () => { state.affineB = mod(state.affineB - 1, 26); renderWorkspace(); };
+    el.querySelector('#aff-b-inc').onclick = () => { state.affineB = mod(state.affineB + 1, 26); renderWorkspace(); };
+    el.querySelectorAll('[data-a]').forEach(b => {
+      b.onclick = () => { state.affineA = Number(b.dataset.a); renderWorkspace(); };
+    });
+  }
+
+  /* ---- 4. Pigpen ---- */
+  function renderPigpenInstrument(el) {
+    const keys = ALPHA.split('').map(ch => `
+      <button type="button" class="pigpen-key" data-ch="${ch}" aria-label="Pigpen symbol for ${ch}">
+        ${pigpenSvg(ch, 26)}
+        <span>${ch}</span>
+      </button>
+    `).join('');
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="pigpen-grid">${keys}</div>
+        <div class="io-actions">
+          <button type="button" class="action-btn ghost" id="pp-space">Space</button>
+          <button type="button" class="action-btn ghost" id="pp-back">⌫ Backspace</button>
+          <button type="button" class="action-btn ghost" id="pp-clear">Clear</button>
+        </div>
+      </div>
+    `;
+    el.querySelectorAll('.pigpen-key').forEach(k => {
+      k.onclick = () => {
+        state.input += k.dataset.ch;
+        document.getElementById('main-input').value = state.input;
+        renderWorkspace();
+      };
+    });
+    el.querySelector('#pp-space').onclick = () => { state.input += ' '; document.getElementById('main-input').value = state.input; renderWorkspace(); };
+    el.querySelector('#pp-back').onclick = () => { state.input = state.input.slice(0, -1); document.getElementById('main-input').value = state.input; renderWorkspace(); };
+    el.querySelector('#pp-clear').onclick = () => { state.input = ''; document.getElementById('main-input').value = ''; renderWorkspace(); };
+  }
+
+  /* ---- 5. Baconian ---- */
+  function renderBaconianInstrument(el) {
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="control-row" style="justify-content:space-between;">
+          <div class="seg-group">
+            <button type="button" class="seg-btn ${state.baconVariant === 24 ? 'active' : ''}" id="bac-24">24-Letter (I=J, U=V)</button>
+            <button type="button" class="seg-btn ${state.baconVariant === 26 ? 'active' : ''}" id="bac-26">26-Letter Modern</button>
+          </div>
+        </div>
+
+        <div class="bacon-pads">
+          <button type="button" class="bacon-pad" id="bac-pad-a">A <span style="font-size:12px;opacity:0.65;">(0)</span></button>
+          <button type="button" class="bacon-pad" id="bac-pad-b">B <span style="font-size:12px;opacity:0.65;">(1)</span></button>
+        </div>
+        <div class="io-actions">
+          <button type="button" class="action-btn ghost" id="bac-space">Group Space</button>
+          <button type="button" class="action-btn ghost" id="bac-back">⌫ Backspace</button>
+        </div>
+
+        <div style="padding:10px;border-radius:10px;background:var(--bg);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <strong style="font-family:var(--font-mono);font-size:11px;">Formatting Detector (Mixed-Case Extractor)</strong>
+            <button type="button" class="seg-btn active" id="bac-polarity">${state.baconCoverUpperIsB ? 'UPPER = B' : 'lower = B'}</button>
+          </div>
+          <textarea class="cipher-box" id="bac-cover-input" style="min-height:60px;" placeholder="Paste mixed-case cover text here...">${escapeHtml(state.baconCoverText)}</textarea>
+          <button type="button" class="action-btn" id="bac-extract-btn">Extract Hidden A/B Pattern → Input</button>
+        </div>
+      </div>
+    `;
+    el.querySelector('#bac-24').onclick = () => { state.baconVariant = 24; renderWorkspace(); };
+    el.querySelector('#bac-26').onclick = () => { state.baconVariant = 26; renderWorkspace(); };
+    el.querySelector('#bac-pad-a').onclick = () => {
+      state.direction = 'decode';
+      state.input += 'A';
+      document.getElementById('main-input').value = state.input;
+      renderWorkspace();
+    };
+    el.querySelector('#bac-pad-b').onclick = () => {
+      state.direction = 'decode';
+      state.input += 'B';
+      document.getElementById('main-input').value = state.input;
+      renderWorkspace();
+    };
+    el.querySelector('#bac-space').onclick = () => { state.input += ' '; document.getElementById('main-input').value = state.input; renderWorkspace(); };
+    el.querySelector('#bac-back').onclick = () => { state.input = state.input.slice(0, -1); document.getElementById('main-input').value = state.input; renderWorkspace(); };
+    el.querySelector('#bac-polarity').onclick = () => { state.baconCoverUpperIsB = !state.baconCoverUpperIsB; renderWorkspace(); };
+    el.querySelector('#bac-cover-input').oninput = e => { state.baconCoverText = e.target.value; };
+    el.querySelector('#bac-extract-btn').onclick = () => {
+      const letters = state.baconCoverText.replace(/[^a-zA-Z]/g, '');
+      const ab = letters.split('').map(ch => {
+        const isUp = ch === ch.toUpperCase();
+        return (state.baconCoverUpperIsB ? isUp : !isUp) ? 'B' : 'A';
+      }).join('');
+      state.direction = 'decode';
+      state.input = (ab.match(/.{1,5}/g) || []).join(' ');
+      document.getElementById('main-input').value = state.input;
+      renderWorkspace();
+    };
+  }
+
+  /* ---- 6. Polybius Square ---- */
+  function renderPolybiusInstrument(el) {
+    const grid = buildPolybiusGrid(state.polyKeyword, state.polyIJ);
+    const axes = state.polyCoords === 'A-E' ? ['A','B','C','D','E'] : ['1','2','3','4','5'];
+    const firstCh = cleanAZ(state.input)[0] || '';
+    const hlCh = (state.polyIJ && firstCh === 'J') ? 'I' : firstCh;
+    const hlIdx = grid.indexOf(hlCh);
+    const hlR = hlIdx >= 0 ? Math.floor(hlIdx / 5) : -1;
+    const hlC = hlIdx >= 0 ? hlIdx % 5 : -1;
+
+    let cells = `<div class="m-cell hdr"></div>` + axes.map(a => `<div class="m-cell hdr">${a}</div>`).join('');
+    for (let r = 0; r < 5; r++) {
+      cells += `<div class="m-cell hdr">${axes[r]}</div>`;
+      for (let c = 0; c < 5; c++) {
+        const ch = grid[r * 5 + c];
+        const label = (state.polyIJ && ch === 'I') ? 'I/J' : ch;
+        const coord = axes[r] + axes[c];
+        const isHit = (r === hlR && c === hlC);
+        const isRowCol = (r === hlR || c === hlC);
+        cells += `<button type="button" class="m-cell ${isHit ? 'hl' : isRowCol ? 'hl-rowcol' : ''}" data-ch="${ch}" data-coord="${coord}">${label}</button>`;
+      }
+    }
+
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="control-row">
+          <input type="text" class="cipher-input" id="poly-kw" value="${escapeHtml(state.polyKeyword)}" placeholder="Keyword..." style="flex:1;min-width:120px;"/>
+          <div class="seg-group">
+            <button type="button" class="seg-btn ${state.polyCoords === '1-5' ? 'active' : ''}" id="poly-15">1–5</button>
+            <button type="button" class="seg-btn ${state.polyCoords === 'A-E' ? 'active' : ''}" id="poly-ae">A–E</button>
+          </div>
+          <button type="button" class="action-btn ghost" id="poly-ij" style="min-height:38px;padding:4px 10px;">${state.polyIJ ? 'I=J' : 'No Q'}</button>
+        </div>
+        <div class="matrix-5x5">${cells}</div>
+      </div>
+    `;
+    el.querySelector('#poly-kw').oninput = e => { state.polyKeyword = e.target.value; renderWorkspace(); };
+    el.querySelector('#poly-15').onclick = () => { state.polyCoords = '1-5'; renderWorkspace(); };
+    el.querySelector('#poly-ae').onclick = () => { state.polyCoords = 'A-E'; renderWorkspace(); };
+    el.querySelector('#poly-ij').onclick = () => { state.polyIJ = !state.polyIJ; renderWorkspace(); };
+    el.querySelectorAll('.m-cell[data-ch]').forEach(btn => {
+      btn.onclick = () => {
+        state.input += (state.direction === 'encode' ? btn.dataset.ch : (state.input.endsWith(' ') || !state.input ? '' : ' ') + btn.dataset.coord);
+        document.getElementById('main-input').value = state.input;
+        renderWorkspace();
+      };
+    });
+  }
+
+  /* ---- 7. Vigenère (26x26 Tabula Recta + IoC Estimator) ---- */
+  function renderVigenereInstrument(el) {
+    const key = cleanAZ(state.vigKeyword) || 'A';
+    const cleanIn = cleanAZ(state.input);
+    const idx = Math.min(state.vigActiveIdx, Math.max(0, cleanIn.length - 1));
+    const inCh = cleanIn[idx] || 'A';
+    const kCh = key[idx % key.length];
+    const kRow = ALPHA.indexOf(kCh);
+    const inCol = ALPHA.indexOf(inCh);
+    const outCh = vigenereTransform(inCh, kCh, state.direction);
+    const pCol = state.direction === 'encode' ? inCol : ALPHA.indexOf(outCh);
+
+    let thead = '<tr><th class="row-hdr">K\\P</th>' + ALPHA.split('').map(c => `<th>${c}</th>`).join('') + '</tr>';
+    let tbody = '';
+    for (let r = 0; r < 26; r++) {
+      let row = `<th class="row-hdr">${ALPHA[r]}</th>`;
+      for (let c = 0; c < 26; c++) {
+        const val = ALPHA[(r + c) % 26];
+        const isHit = (r === kRow && c === pCol);
+        const isCross = (r === kRow || c === pCol);
+        row += `<td class="${isHit ? 'hl-hit' : isCross ? 'hl-cross' : ''}">${val}</td>`;
+      }
+      tbody += `<tr>${row}</tr>`;
+    }
+
+    const iocEst = estimateVigenereKeyLengths(state.input).slice(0, 6);
+
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="control-row">
+          <input type="text" class="cipher-input" id="vig-kw" value="${escapeHtml(state.vigKeyword)}" placeholder="Keyword..." style="flex:1;"/>
+          <div class="stepper">
+            <button type="button" id="vig-prev">‹</button>
+            <span class="val" style="font-size:12px;">#${idx + 1}</span>
+            <button type="button" id="vig-next">›</button>
+          </div>
+        </div>
+        <div class="tabula-wrap"><table class="tabula-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>
+        <div>
+          <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:4px;">IoC Key-Length Estimator (Higher IoC ≈ 0.067 indicates likely key length)</div>
+          <div class="stats-row">
+            ${iocEst.length ? iocEst.map(x => `<div class="stat-chip" style="min-width:70px;padding:6px 8px;"><span>Len ${x.len}</span><strong>${x.avgIoc.toFixed(3)}</strong></div>`).join('') : '<span style="font-size:12px;color:var(--muted);">Enter ≥10 letters for IoC estimation</span>'}
+          </div>
+        </div>
+      </div>
+    `;
+    el.querySelector('#vig-kw').oninput = e => { state.vigKeyword = e.target.value; renderWorkspace(); };
+    el.querySelector('#vig-prev').onclick = () => { state.vigActiveIdx = Math.max(0, state.vigActiveIdx - 1); renderWorkspace(); };
+    el.querySelector('#vig-next').onclick = () => { state.vigActiveIdx = Math.min(Math.max(0, cleanIn.length - 1), state.vigActiveIdx + 1); renderWorkspace(); };
+  }
+
+  /* ---- 8. Beaufort / Porta ---- */
+  function renderBeaufortInstrument(el) {
+    const key = cleanAZ(state.beaufortKeyword) || 'A';
+    const cleanIn = cleanAZ(state.input);
+    const idx = Math.min(state.beaufortActiveIdx, Math.max(0, cleanIn.length - 1));
+    const inCh = cleanIn[idx] || 'A';
+    const kCh = key[idx % key.length];
+    const kIdx = ALPHA.indexOf(kCh);
+    const inIdx = ALPHA.indexOf(inCh);
+
+    let matrixHtml = '';
+    if (state.beaufortVariant === 'beaufort') {
+      let thead = '<tr><th class="row-hdr">K\\I</th>' + ALPHA.split('').map(c => `<th>${c}</th>`).join('') + '</tr>';
+      let tbody = '';
+      for (let r = 0; r < 26; r++) {
+        let row = `<th class="row-hdr">${ALPHA[r]}</th>`;
+        for (let c = 0; c < 26; c++) {
+          const val = ALPHA[mod(r - c, 26)];
+          const isHit = (r === kIdx && c === inIdx);
+          const isCross = (r === kIdx || c === inIdx);
+          row += `<td class="${isHit ? 'hl-hit' : isCross ? 'hl-cross' : ''}">${val}</td>`;
+        }
+        tbody += `<tr>${row}</tr>`;
+      }
+      matrixHtml = `<div class="tabula-wrap"><table class="tabula-table"><thead>${thead}</thead><tbody>${tbody}</tbody></table></div>`;
+    } else {
+      const activePair = Math.floor(kIdx / 2);
+      let rows = '';
+      for (let p = 0; p < 13; p++) {
+        const pairLbl = ALPHA[p * 2] + '/' + ALPHA[p * 2 + 1];
+        let cells = '';
+        for (let c = 0; c < 13; c++) {
+          const top = ALPHA[c];
+          const bot = ALPHA[13 + mod(c + p, 13)];
+          const hit = (p === activePair && (top === inCh || bot === inCh));
+          cells += `<td class="${hit ? 'hl-hit' : p === activePair ? 'hl-cross' : ''}" style="min-width:26px;">${top}<br>${bot}</td>`;
+        }
+        rows += `<tr><th class="row-hdr">${pairLbl}</th>${cells}</tr>`;
+      }
+      matrixHtml = `<div class="tabula-wrap"><table class="tabula-table"><tbody>${rows}</tbody></table></div>`;
+    }
+
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="control-row">
+          <div class="seg-group">
+            <button type="button" class="seg-btn ${state.beaufortVariant === 'beaufort' ? 'active' : ''}" id="bf-mode">Beaufort</button>
+            <button type="button" class="seg-btn ${state.beaufortVariant === 'porta' ? 'active' : ''}" id="po-mode">Porta</button>
+          </div>
+          <input type="text" class="cipher-input" id="bf-kw" value="${escapeHtml(state.beaufortKeyword)}" placeholder="Keyword..." style="flex:1;min-width:110px;"/>
+          <div class="stepper">
+            <button type="button" id="bf-prev">‹</button>
+            <span class="val" style="font-size:12px;">#${idx + 1}</span>
+            <button type="button" id="bf-next">›</button>
+          </div>
+        </div>
+        ${matrixHtml}
+      </div>
+    `;
+    el.querySelector('#bf-mode').onclick = () => { state.beaufortVariant = 'beaufort'; renderWorkspace(); };
+    el.querySelector('#po-mode').onclick = () => { state.beaufortVariant = 'porta'; renderWorkspace(); };
+    el.querySelector('#bf-kw').oninput = e => { state.beaufortKeyword = e.target.value; renderWorkspace(); };
+    el.querySelector('#bf-prev').onclick = () => { state.beaufortActiveIdx = Math.max(0, state.beaufortActiveIdx - 1); renderWorkspace(); };
+    el.querySelector('#bf-next').onclick = () => { state.beaufortActiveIdx = Math.min(Math.max(0, cleanIn.length - 1), state.beaufortActiveIdx + 1); renderWorkspace(); };
+  }
+
+  /* ---- 9. Playfair ---- */
+  function renderPlayfairInstrument(el) {
+    const det = playfairTransformDetailed(state.input, state.playfairKeyword, state.direction);
+    const activeIdx = Math.min(state.playfairActiveDigram, Math.max(0, det.steps.length - 1));
+    const step = det.steps[activeIdx];
+
+    let cells = '';
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        const ch = det.grid[r * 5 + c];
+        const label = ch === 'I' ? 'I/J' : ch;
+        let cls = 'm-cell';
+        if (step) {
+          if ((r === step.r1 && c === step.c1) || (r === step.r2 && c === step.c2)) cls += ' hl';
+          else if ((r === step.nr1 && c === step.nc1) || (r === step.nr2 && c === step.nc2)) cls += ' hl-2';
+        }
+        cells += `<div class="${cls}">${label}</div>`;
+      }
+    }
+
+    const digramsHtml = det.steps.map((s, i) => `
+      <div class="digram-chip ${i === activeIdx ? 'active' : ''}" data-idx="${i}">
+        <span>${s.a}<span class="${s.paddedB ? 'pad-x' : ''}">${s.b}</span> → <strong>${s.o1}${s.o2}</strong></span>
+        <span class="rule-badge rule-${s.rule}">${s.rule}</span>
+      </div>
+    `).join('');
+
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <input type="text" class="cipher-input" id="pf-kw" value="${escapeHtml(state.playfairKeyword)}" placeholder="Playfair keyword..."/>
+        <div class="matrix-5x5" style="grid-template-columns:repeat(5, minmax(38px, 1fr));max-width:260px;">${cells}</div>
+        <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);">Digram Splitter (X padding underlined · Tap pair to inspect)</div>
+        <div class="digram-list">${digramsHtml || '<span style="color:var(--muted);font-size:12px;">Enter letters to view digrams</span>'}</div>
+      </div>
+    `;
+    el.querySelector('#pf-kw').oninput = e => { state.playfairKeyword = e.target.value; renderWorkspace(); };
+    el.querySelectorAll('.digram-chip').forEach(ch => {
+      ch.onclick = () => { state.playfairActiveDigram = Number(ch.dataset.idx); renderWorkspace(); };
+    });
+  }
+
+  /* ---- 10. Aristocrat ---- */
+  function renderAristocratInstrument(el) {
+    const counts = computeMetrics(state.input).counts;
+    const tiles = ALPHA.split('').map(c => {
+      const mapped = state.aristoMap[c] || '';
+      const sel = state.aristoSelectedTile === c ? 'selected' : '';
+      return `
+        <button type="button" class="aristo-tile ${sel}" data-cip="${c}">
+          <span class="cip">${c} (${counts[c]})</span>
+          <span class="pln">${mapped || '·'}</span>
+        </button>
+      `;
+    }).join('');
+
+    // Word pattern matcher
+    const q = state.aristoPatternQuery.trim();
+    const pat = q ? wordPattern(q) : '';
+    const matches = pat ? COMMON_WORDS.filter(w => w.length === pat.length && wordPattern(w) === pat).slice(0, 12) : [];
+
+    // Clickable ciphertext words
+    const words = [...new Set((state.input.toUpperCase().match(/[A-Z]{2,}/g) || []))].slice(0, 10);
+
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="aristo-board">${tiles}</div>
+        ${state.aristoSelectedTile ? `
+          <div style="padding:10px;border-radius:10px;background:var(--surface-2);border:1px solid var(--accent-2);display:flex;flex-direction:column;gap:6px;">
+            <div style="font-size:12px;font-family:var(--font-mono);">Assign plaintext for ciphertext <strong>${state.aristoSelectedTile}</strong>:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">
+              ${ALPHA.split('').map(p => `<button type="button" class="seg-btn" data-assign="${p}" style="min-width:30px;padding:4px;border:1px solid var(--border);">${p}</button>`).join('')}
+              <button type="button" class="seg-btn" data-assign="" style="border:1px solid var(--border);">Clear</button>
+            </div>
+          </div>
+        ` : '<div style="font-size:12px;color:var(--muted);">Tap any letter tile above to assign a substitution.</div>'}
+
+        <div style="padding:10px;border-radius:10px;background:var(--bg);border:1px solid var(--border);display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);">Word-Pattern Helper (Tap a puzzle word or type any word)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">
+            ${words.map(w => `<button type="button" class="seg-btn" data-word="${w}" style="border:1px solid var(--border);font-size:10px;">${w}</button>`).join('')}
+          </div>
+          <input type="text" class="cipher-input" id="aristo-pat-input" value="${escapeHtml(state.aristoPatternQuery)}" placeholder="e.g. XYYZ or LETTERS..." />
+          <div style="font-family:var(--font-mono);font-size:12px;">
+            ${pat ? `Pattern <strong>${pat}</strong>: ${matches.length ? matches.join(', ') : 'No common dictionary match'}` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+    el.querySelectorAll('.aristo-tile').forEach(t => {
+      t.onclick = () => { state.aristoSelectedTile = t.dataset.cip; renderWorkspace(); };
+    });
+    el.querySelectorAll('[data-assign]').forEach(b => {
+      b.onclick = () => {
+        if (b.dataset.assign) state.aristoMap[state.aristoSelectedTile] = b.dataset.assign;
+        else delete state.aristoMap[state.aristoSelectedTile];
+        state.aristoSelectedTile = null;
+        renderWorkspace();
+      };
+    });
+    el.querySelectorAll('[data-word]').forEach(b => {
+      b.onclick = () => { state.aristoPatternQuery = b.dataset.word; renderWorkspace(); };
+    });
+    el.querySelector('#aristo-pat-input').oninput = e => {
+      state.aristoPatternQuery = e.target.value;
+      renderWorkspace();
+    };
+  }
+
+  /* ---- 11. Homophonic ---- */
+  function renderHomophonicInstrument(el) {
+    initDefaultHomoMap();
+    // Token frequency summary
+    const tokens = (state.direction === 'decode' ? state.input : encodeHomophonic(state.input, state.homoMap))
+      .trim().split(/[\s,;]+/).filter(t => t && t !== '/');
+    const tokCounts = {};
+    tokens.forEach(t => { tokCounts[t] = (tokCounts[t] || 0) + 1; });
+    const topTokens = Object.entries(tokCounts).sort((a, b) => b[1] - a[1]).slice(0, 10);
+
+    const slotsHtml = ALPHA.split('').map(ch => `
+      <div class="homo-slot">
+        <label>${ch}</label>
+        <input type="text" data-hch="${ch}" value="${escapeHtml((state.homoMap[ch] || []).join(', '))}" />
+      </div>
+    `).join('');
+
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div style="padding:8px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--border);">
+          <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);margin-bottom:4px;">Top Token Frequencies (Homophones flatten spikes!)</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;font-family:var(--font-mono);font-size:11px;">
+            ${topTokens.length ? topTokens.map(([t, c]) => `<span class="panel-badge">${t}: ${c}</span>`).join('') : '<span style="color:var(--muted);">No tokens yet</span>'}
+          </div>
+        </div>
+        <div class="homo-grid">${slotsHtml}</div>
+      </div>
+    `;
+    el.querySelectorAll('.homo-slot input').forEach(inp => {
+      inp.onchange = e => {
+        state.homoMap[inp.dataset.hch] = e.target.value.split(/[\s,;]+/).filter(Boolean);
+        renderWorkspace();
+      };
+    });
+  }
+
+  /* ---- 12. Rail Fence & Columnar ---- */
+  function renderTranspositionInstrument(el) {
+    let bodyHtml = '';
+    if (state.transMode === 'rail') {
+      const det = railFenceDetails(state.input, state.railCount, state.railOffset, state.direction);
+      const maxCols = Math.min(36, det.grid[0]?.length || 0);
+      let rowsHtml = '';
+      for (let r = 0; r < state.railCount; r++) {
+        let cells = '';
+        for (let c = 0; c < maxCols; c++) {
+          const ch = det.grid[r]?.[c];
+          cells += ch ? `<div class="rail-cell filled">${escapeHtml(ch === ' ' ? '·' : ch)}</div>` : `<div class="rail-cell dot">·</div>`;
+        }
+        rowsHtml += `<div class="rail-row">${cells}</div>`;
+      }
+      bodyHtml = `
+        <div class="control-row" style="justify-content:space-between;">
+          <div>
+            <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);">Rails (2–10)</div>
+            <div class="stepper">
+              <button type="button" id="rail-dec">−</button>
+              <span class="val">${state.railCount}</span>
+              <button type="button" id="rail-inc">+</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:11px;font-family:var(--font-mono);color:var(--muted);">Offset</div>
+            <div class="stepper">
+              <button type="button" id="off-dec">−</button>
+              <span class="val">${state.railOffset}</span>
+              <button type="button" id="off-inc">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="rail-diagram">${rowsHtml || '<span style="color:var(--muted);">Enter text to see zigzag rails</span>'}</div>
+      `;
+    } else {
+      const det = columnarDetails(state.input, state.colKeyword, state.direction);
+      const hdr = det.key.split('').map((c, i) => `<th>${c}<br><small>#${det.ranks[i]}</small></th>`).join('');
+      const rows = det.grid.map(r => `<tr>${r.map(cell => `<td>${escapeHtml(cell || '·')}</td>`).join('')}</tr>`).join('');
+      bodyHtml = `
+        <input type="text" class="cipher-input" id="col-kw" value="${escapeHtml(state.colKeyword)}" placeholder="Columnar keyword..." />
+        <div style="overflow-x:auto;">
+          <table class="col-table"><thead><tr>${hdr}</tr></thead><tbody>${rows}</tbody></table>
+        </div>
+      `;
+    }
+
+    el.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="seg-group">
+          <button type="button" class="seg-btn ${state.transMode === 'rail' ? 'active' : ''}" id="tr-rail">Rail Fence</button>
+          <button type="button" class="seg-btn ${state.transMode === 'columnar' ? 'active' : ''}" id="tr-col">Columnar</button>
+        </div>
+        ${bodyHtml}
+      </div>
+    `;
+    el.querySelector('#tr-rail').onclick = () => { state.transMode = 'rail'; renderWorkspace(); };
+    el.querySelector('#tr-col').onclick = () => { state.transMode = 'columnar'; renderWorkspace(); };
+    if (state.transMode === 'rail') {
+      el.querySelector('#rail-dec').onclick = () => { state.railCount = Math.max(2, state.railCount - 1); state.railOffset = Math.min(state.railOffset, state.railCount - 1); renderWorkspace(); };
+      el.querySelector('#rail-inc').onclick = () => { state.railCount = Math.min(10, state.railCount + 1); renderWorkspace(); };
+      el.querySelector('#off-dec').onclick = () => { state.railOffset = Math.max(0, state.railOffset - 1); renderWorkspace(); };
+      el.querySelector('#off-inc').onclick = () => { state.railOffset = Math.min(state.railCount - 1, state.railOffset + 1); renderWorkspace(); };
+    } else {
+      el.querySelector('#col-kw').oninput = e => { state.colKeyword = e.target.value; renderWorkspace(); };
+    }
+  }
+
+  /* ==================== CRYPTANALYST TELEMETRY ==================== */
+  function renderCryptanalystTelemetry(text) {
+    const m = computeMetrics(text);
+    document.getElementById('stat-ioc').textContent = m.ioc.toFixed(4);
+    document.getElementById('stat-chi').textContent = m.N > 0 ? m.chi.toFixed(1) : '—';
+    document.getElementById('stat-uniq').textContent = `${m.uniq} / 26`;
+
+    const chart = document.getElementById('freq-chart');
+    const maxPct = 15;
+    chart.innerHTML = ALPHA.split('').map(ch => {
+      const obsPct = m.N > 0 ? (m.counts[ch] / m.N) * 100 : 0;
+      const engPct = ENG_FREQ[ch];
+      const hEng = Math.min(100, (engPct / maxPct) * 100);
+      const hObs = Math.min(100, (obsPct / maxPct) * 100);
+      return `
+        <div class="freq-col" title="${ch}: ${obsPct.toFixed(1)}% (English: ${engPct}%)">
+          <div class="freq-bars">
+            <div class="freq-bar-eng" style="height:${hEng}%"></div>
+            <div class="freq-bar-cip" style="height:${hObs}%"></div>
+          </div>
+          <span class="freq-lbl">${ch}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));
+  }
+
+  /* ==================== EVENT WIRING ==================== */
+  document.getElementById('zoom-back-btn').onclick = zoomOutToHub;
+  document.getElementById('mini-tetra-btn').onclick = returnFromWorkspace;
+
+  document.querySelectorAll('.face-pill').forEach(btn => {
+    btn.onclick = () => zoomToFace(Number(btn.dataset.face));
+  });
+
+  document.getElementById('dir-decode-btn').onclick = () => { state.direction = 'decode'; renderWorkspace(); };
+  document.getElementById('dir-encode-btn').onclick = () => { state.direction = 'encode'; renderWorkspace(); };
+
+  document.getElementById('mode-explorer-btn').onclick = () => { store.mode = 'explorer'; saveStore(); renderWorkspace(); };
+  document.getElementById('mode-analyst-btn').onclick = () => { store.mode = 'cryptanalyst'; saveStore(); renderWorkspace(); };
+
+  document.getElementById('load-mystery-btn').onclick = () => {
+    const m = SAMPLE_MYSTERIES[state.activeCipherId];
+    if (!m) return;
+    state.activeSample = m;
+    state.hintVisible = false;
+    m.setup();
+    document.getElementById('main-input').value = state.input;
+    renderWorkspace();
+  };
+
+  document.getElementById('mystery-hint-btn').onclick = () => {
+    state.hintVisible = !state.hintVisible;
+    renderWorkspace();
+  };
+
+  document.getElementById('main-input').oninput = e => {
+    state.input = e.target.value;
+    renderWorkspace();
+  };
+
+  document.getElementById('scan-io-btn').onclick = () => {
+    openNativeScanner('cipher');
+  };
+
+  document.getElementById('swap-io-btn').onclick = () => {
+    const out = document.getElementById('main-output').textContent;
+    if (out && out !== '—') {
+      state.input = out;
+      state.direction = state.direction === 'decode' ? 'encode' : 'decode';
+      document.getElementById('main-input').value = state.input;
+      renderWorkspace();
+    }
+  };
+
+  document.getElementById('copy-out-btn').onclick = async () => {
+    const txt = document.getElementById('main-output').textContent;
+    if (navigator.clipboard && txt) {
+      try { await navigator.clipboard.writeText(txt); } catch (_) {}
+    }
+  };
+
+  document.getElementById('clear-io-btn').onclick = () => {
+    state.input = '';
+    document.getElementById('main-input').value = '';
+    renderWorkspace();
+  };
+
+  const hubScanBtnEl = document.getElementById('hub-scan-btn');
+  if (hubScanBtnEl) {
+    hubScanBtnEl.onclick = () => {
+      openNativeScanner('hub');
+    };
+  }
+
+  document.getElementById('analyst-scratchpad').oninput = e => {
+    if (state.activeCipherId) {
+      store.scratchpads[state.activeCipherId] = e.target.value;
+      saveStore();
+    }
+  };
+
+  // Hub Search Bar Logic
+  const CIPHER_SEARCH_TAGS = {
+    caesar: 'rot13 shift wheel brute force roman julius',
+    atbash: 'mirror reverse reciprocal hebrew alexandria',
+    affine: 'coprime modular math linear equation inverse',
+    pigpen: 'masonic symbol tic tac toe grid dot chamber',
+    baconian: 'binary ab 5 bit steganography hidden case formatting',
+    polybius: '5x5 grid coordinates checker square ij tap',
+    vigenere: 'tabula recta polyalphabetic keyword ioc key length',
+    beaufort: 'porta reciprocal subtraction tableau venice',
+    playfair: 'digram pair 5x5 matrix wheatstone row column rectangle',
+    aristocrat: 'simple substitution frequency word pattern cryptogram',
+    homophonic: 'multi token number frequency flattening',
+    transposition: 'rail fence zigzag columnar matrix scramble'
+  };
+
+  const searchInputEl = document.getElementById('hub-search-input');
+  const searchClearEl = document.getElementById('hub-search-clear');
+  const searchResultsEl = document.getElementById('hub-search-results');
+
+  function renderHubSearchResults() {
+    const q = (searchInputEl.value || '').trim().toLowerCase();
+    searchClearEl.classList.toggle('visible', q.length > 0);
+    if (!q) {
+      searchResultsEl.classList.remove('open');
+      searchResultsEl.innerHTML = '';
+      return;
+    }
+
+    const matches = ALL_CIPHERS.filter(c => {
+      const hay = `${c.name} ${c.desc} ${c.group.title} ${CIPHER_SEARCH_TAGS[c.id] || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!matches.length) {
+      searchResultsEl.innerHTML = `<div class="search-empty">No ciphers matched "${escapeHtml(searchInputEl.value)}".</div>`;
+    } else {
+      searchResultsEl.innerHTML = matches.map(c => {
+        const solvedTag = store.solved[c.id] ? '<span class="solved-tag">Cracked</span>' : '';
+        return `
+          <button type="button" class="search-result-btn" data-cipher-id="${c.id}">
+            <span class="search-result-badge">${c.group.roman} · ${c.num}</span>
+            <div class="subzone-info">
+              <div class="subzone-name" style="font-size:15px;">${c.name} ${solvedTag}</div>
+              <p class="subzone-desc" style="font-size:12px;">${c.desc}</p>
+            </div>
+            <span style="color:var(--hub-gold);font-family:'Space Mono',monospace;">→</span>
+          </button>
+        `;
+      }).join('');
+
+      searchResultsEl.querySelectorAll('.search-result-btn').forEach(btn => {
+        btn.onclick = () => {
+          const cid = btn.dataset.cipherId;
+          searchInputEl.value = '';
+          renderHubSearchResults();
+          launchCipher(cid);
+        };
+      });
+    }
+    searchResultsEl.classList.add('open');
+  }
+
+  searchInputEl.addEventListener('input', renderHubSearchResults);
+  searchInputEl.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      searchInputEl.value = '';
+      renderHubSearchResults();
+      searchInputEl.blur();
+    } else if (e.key === 'Enter') {
+      const first = searchResultsEl.querySelector('.search-result-btn');
+      if (first) first.click();
+    }
+  });
+  searchClearEl.addEventListener('click', () => {
+    searchInputEl.value = '';
+    renderHubSearchResults();
+    searchInputEl.focus();
+  });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('.hub-search-row')) {
+      searchResultsEl.classList.remove('open');
+    }
+  });
+
+  // Keyboard shortcuts: Esc, 1-4 (Hub), 1-3 (Face Zoom)
+  document.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT')) {
+      if (e.key === 'Escape') e.target.blur();
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (state.view === 'workspace') returnFromWorkspace();
+      else if (state.view === 'face-zoom') zoomOutToHub();
+    } else if (state.view === 'hub' && ['1','2','3','4'].includes(e.key)) {
+      zoomToFace(Number(e.key) - 1);
+    } else if (state.view === 'face-zoom' && ['1','2','3'].includes(e.key)) {
+      const g = GROUPS[state.activeGroupIdx];
+      const c = g && g.ciphers[Number(e.key) - 1];
+      if (c) launchCipher(c.id);
+    }
+  });
+
+  // Boot
+  updateProgressUI();
+  init3DHub();
+  initMiniTetra();
+})();
+</script>
+</body>
+</html>
