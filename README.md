@@ -4,6 +4,11 @@
 
 Navigate an interactive 3D tetrahedron (`d4`) hub across four historical eras, zoom into each triangular face to explore twelve classical ciphers, switch between **Explorer** (guided visual traces) and **Cryptanalyst** (frequency histograms, Index of Coincidence, and scratchpads) modes, and crack twelve curated sample mysteries.
 
+Play it on your computer here: https://vincentkovar.github.io/Tetra-Cipher/app/src/main/assets/tetra_cipher.html 
+
+Or, for Chrome on Android, click the three-dot menu, then "Add to Home screen." 
+On iPhone, it's the Share button in Safari, then "Add to Home Screen."
+
 ---
 
 ## Screenshots
