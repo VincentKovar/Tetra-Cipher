@@ -126,11 +126,12 @@
   .hub-topbar {
     position: relative;
     z-index: 35;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
-    padding: calc(12px + var(--safe-top)) 20px 10px;
+    padding: calc(10px + var(--safe-top)) 16px 8px;
     pointer-events: none;
   }
 
@@ -349,9 +350,9 @@
 
   #hub-canvas-wrap {
     position: relative;
-    flex: 1;
+    flex: 1 1 0%;
+    min-height: 0;
     width: 100%;
-    height: 100%;
     overflow: hidden;
     touch-action: none;
   }
@@ -360,6 +361,7 @@
     display: block;
     width: 100%;
     height: 100%;
+    touch-action: none;
     cursor: grab;
   }
 
@@ -401,8 +403,9 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 20px;
+    padding: 12px 16px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     pointer-events: none;
     opacity: 0;
     transform: scale(0.92);
@@ -417,10 +420,12 @@
   }
 
   .face-zoom-card {
-    width: min(560px, 94vw);
+    width: min(560px, 100%);
+    margin: auto;
+    flex-shrink: 0;
     border-radius: 18px;
-    padding: 22px 20px 20px;
-    background: rgba(18, 16, 13, 0.86);
+    padding: 20px 18px 18px;
+    background: rgba(18, 16, 13, 0.9);
     border: 1.5px solid rgba(214, 178, 106, 0.45);
     box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
     backdrop-filter: blur(14px);
@@ -553,11 +558,12 @@
   .hub-bottombar {
     position: relative;
     z-index: 20;
+    flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    padding: 8px 14px calc(14px + var(--safe-bottom));
+    gap: 6px;
+    padding: 6px 12px calc(12px + var(--safe-bottom));
   }
 
   .hub-hint-line {
@@ -592,6 +598,61 @@
     background: rgba(214, 178, 106, 0.2);
     border-color: var(--hub-gold);
     color: var(--hub-gold);
+  }
+
+  @media (max-width: 640px) {
+    .hub-face-pills {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: 100%;
+      gap: 6px;
+    }
+
+    .face-pill {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 8px;
+      font-size: 10.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hub-hint-line {
+      font-size: 10px;
+    }
+
+    #face-zoom-overlay {
+      padding: 8px 12px;
+    }
+
+    .face-zoom-card {
+      padding: 14px 14px 12px;
+      border-radius: 16px;
+    }
+
+    .face-zoom-header {
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+    }
+
+    .cipher-subzones {
+      gap: 8px;
+    }
+
+    .subzone-btn {
+      min-height: 54px;
+      padding: 10px 12px;
+      gap: 10px;
+    }
+
+    .subzone-name {
+      font-size: 15px;
+    }
+
+    .subzone-desc {
+      font-size: 12px;
+    }
   }
 
   /* ==================== 700ms THEMATIC TRANSITION OVERLAY ==================== */
@@ -1610,7 +1671,7 @@
       <button class="face-pill" data-face="2">3 · III. Courts &amp; Keywords</button>
       <button class="face-pill" data-face="3">4 · IV. Patterns &amp; Grids</button>
     </div>
-    <div class="hub-hint-line">Drag to rotate · Click any face to zoom · Keys 1–4 / 1–3 / Esc</div>
+    <div class="hub-hint-line">Drag to rotate · Pinch to zoom · Tap any face to open</div>
   </footer>
 </section>
 
@@ -1651,12 +1712,14 @@
       <div class="mystery-banner" id="mystery-banner">
         <div class="mystery-top">
           <h3 class="mystery-title" id="mystery-title">Mystery</h3>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <span class="mystery-solved-pill" id="mystery-solved-pill" style="display:none;">✓ Mystery Cracked</span>
+            <button class="action-btn ghost" id="mystery-next-btn" type="button" style="min-height:34px;padding:4px 10px;">Sample 1/2 ↻</button>
             <button class="action-btn ghost" id="mystery-hint-btn" type="button" style="min-height:34px;padding:4px 10px;">Show Hint</button>
           </div>
         </div>
         <p class="mystery-story" id="mystery-story"></p>
+        <div class="pigpen-stream" id="mystery-pigpen-prompt" style="display:none;" aria-label="Carved Pigpen mystery symbols"></div>
         <div class="explorer-clue" id="mystery-hint-box" style="display:none;"></div>
       </div>
 
@@ -1844,6 +1907,7 @@
     direction: 'decode',  // 'decode' | 'encode'
     input: '',
     activeSample: null,
+    activeSampleIdx: 0,
     hintVisible: false,
 
     // Cipher-specific parameters
@@ -1923,12 +1987,12 @@
     },
     pigpen: {
       title: 'The Stonemason’s Ledger',
-      story: 'Geometric chamber marks were inked onto aged vellum. Tap the matching shapes on the Pigpen keypad or read the symbol stream.',
+      story: 'Geometric chamber marks were inked onto aged vellum. Read the carved symbols below and tap the matching shapes on the Pigpen keypad to decode.',
       target: 'FOLLOW THE LANTERN TO THE VAULT',
       hint: 'Open boxes without dots are A–I, boxes with dots are J–R, X-wedges are S–V, dotted X-wedges are W–Z.',
       setup: () => {
         state.direction = 'decode';
-        state.input = 'FOLLOW THE LANTERN TO THE VAULT';
+        state.input = '';
       }
     },
     baconian: {
@@ -1963,7 +2027,7 @@
       hint: 'The square uses keyword "SPHINX" with coordinates 1–5 and I/J merged.',
       setup: () => {
         state.direction = 'decode';
-        state.polyKeyword = 'SPHINX';
+        state.polyKeyword = 'CIPHER';
         state.polyIJ = true;
         state.polyCoords = '1-5';
         state.input = polybiusTransform('MEET AT THE CLOCKTOWER', 'SPHINX', true, '1-5', 'encode');
@@ -2027,6 +2091,7 @@
       hint: 'Use the pre-loaded Homophonic Token Table—click "Apply Mystery Key" or inspect repeated common word endings.',
       setup: () => {
         state.direction = 'decode';
+        state.homoMap = null;
         initDefaultHomoMap();
         state.input = encodeHomophonic('THE GOLD CROWN LIES UNDER THE STONE', state.homoMap);
       }
@@ -2045,6 +2110,171 @@
       }
     }
   };
+
+  /* Second playable pack (includes corrected Baconian, Beaufort, and Aristocrat ciphertexts) */
+  const EXTRA_MYSTERIES = {
+    caesar: {
+      title: 'The Roman Courier',
+      story: 'An urgent midnight dispatch carried from the northern camp awaits the proper wheel alignment.',
+      target: 'THE EAGLE FLIES AT MIDNIGHT',
+      hint: 'Shift backward by 3 letters so D aligns with A.',
+      setup: () => {
+        state.direction = 'decode';
+        state.caesarShift = 0;
+        state.input = 'WKH HDJOH IOLHV DW PLGQLJKW';
+      }
+    },
+    atbash: {
+      title: 'The Mirror Scroll',
+      story: 'An inverted parchment note swaps the front and back of the alphabet in perfect symmetry.',
+      target: 'THE SECRET IS IN THE CHEST',
+      hint: 'Flip the alphabet end-to-end: A becomes Z, G becomes T.',
+      setup: () => {
+        state.direction = 'decode';
+        state.input = 'GSV HVXIVG RH RM GSV XSVHG';
+      }
+    },
+    affine: {
+      title: 'The Clockmaker’s Gear',
+      story: 'Two interlocking brass gears transform every letter with modular multiplication and addition.',
+      target: 'HELLO WORLD',
+      hint: 'Set multiplier a = 5 and shift b = 8.',
+      setup: () => {
+        state.direction = 'decode';
+        state.affineA = 1;
+        state.affineB = 0;
+        state.input = 'RCLLA OAPLX';
+      }
+    },
+    pigpen: {
+      title: 'The Cornerstone Rubbing',
+      story: 'Chiseled Masonic symbols copied from an old foundation stone await visual transcription on the keypad below.',
+      target: 'FIND IN TIME',
+      hint: 'Match each geometric corner and dot on the symbol keypad.',
+      setup: () => {
+        state.direction = 'decode';
+        state.input = '';
+      }
+    },
+    baconian: {
+      title: 'Tudor Biliteral Note',
+      story: 'Five-bit groups of A and B conceal a short five-letter passphrase using the full 26-letter alphabet.',
+      target: 'GHOST',
+      hint: 'Switch to 26-Letter mode; each 5-letter A/B group converts to one letter in binary.',
+      setup: () => {
+        state.direction = 'decode';
+        state.baconVariant = 24;
+        state.input = 'AABBA AABBB ABBBA BAABA BAABB';
+      }
+    },
+    polybius: {
+      title: 'Greek Torch Signal',
+      story: 'Watchtower torches flashed pairs of digits from a standard unkeyed 5×5 Polybius grid.',
+      target: 'LANTERN',
+      hint: 'Clear the keyword and read each pair as Row first, Column second on the 5×5 grid.',
+      setup: () => {
+        state.direction = 'decode';
+        state.polyKeyword = 'CIPHER';
+        state.polyIJ = true;
+        state.polyCoords = '1-5';
+        state.input = '31 11 33 44 15 42 33';
+      }
+    },
+    vigenere: {
+      title: 'The Diplomat’s Pouch',
+      story: 'A classic polyalphabetic intercept sealed inside an envoy’s leather dispatch case.',
+      target: 'ATTACKATDAWN',
+      hint: 'Use the keyword LEMON to unlock the shifting rows.',
+      setup: () => {
+        state.direction = 'decode';
+        state.vigKeyword = 'KEY';
+        state.input = 'LXFOPVEFRNHR';
+      }
+    },
+    beaufort: {
+      title: 'Admiral’s Logbook',
+      story: 'A brief five-letter naval entry encrypted with Sir Francis Beaufort’s reverse-subtraction table.',
+      target: 'MATCH',
+      hint: 'Enter the keyword OCEAN; Beaufort subtracts in reverse.',
+      setup: () => {
+        state.direction = 'decode';
+        state.beaufortVariant = 'beaufort';
+        state.beaufortKeyword = 'KEY';
+        state.input = 'CCLYG';
+      }
+    },
+    playfair: {
+      title: 'Victorian Telegram',
+      story: 'Digram pairs conceal buried treasure instructions—watch how identical letters are split with X.',
+      target: 'HIDETHEGOLDINTHETREESTUMP',
+      hint: 'Use keyword PLAYFAIR EXAMPLE and watch for X padding between double letters.',
+      setup: () => {
+        state.direction = 'decode';
+        state.playfairKeyword = 'KEY';
+        state.input = 'BMODZBXDNABEKUDMUIXMMOUVIF';
+      }
+    },
+    aristocrat: {
+      title: 'Legrand’s Parchment',
+      story: 'Crack the monoalphabetic substitution puzzle using common English word patterns and repeating letters.',
+      target: 'THE BLACK BIRD WATCHED UNDER THE BOOK',
+      hint: 'The repeated 3-letter word ZIT stands for THE (Z=T, I=H, T=E), and JCCK has double letters.',
+      setup: () => {
+        state.direction = 'decode';
+        state.aristoMap = {};
+        state.aristoSelectedTile = null;
+        state.input = 'ZIT JXOQK JMGB FOZQITB VPBTG ZIT JCCK';
+      }
+    },
+    homophonic: {
+      title: 'Alchemist’s Ledger',
+      story: 'A short ledger uses multiple 2-digit numbers for the same frequent letters to disguise counts.',
+      target: 'SECRETARET',
+      hint: 'Numbers 07, 29, and 90 all map to the letter E in the table below.',
+      setup: () => {
+        state.direction = 'decode';
+        state.homoMap = null;
+        initDefaultHomoMap();
+        state.homoMap.S = ['14'];
+        state.homoMap.C = ['82'];
+        state.homoMap.R = ['51'];
+        state.homoMap.T = ['03', '44'];
+        state.homoMap.A = ['19'];
+        state.homoMap.E = [];
+        state.input = '14 07 82 51 29 03 19 51 90 44';
+      }
+    },
+    transposition: {
+      title: 'Telegraph Zigzag',
+      story: 'Railroad station operators scrambled this alert across three diagonal telegraph rails.',
+      target: 'WEAREDISCOVEREDFLEEATONCE',
+      hint: 'Switch to Rail Fence and set the rail stepper to 3 to read the zigzag wave.',
+      setup: () => {
+        state.direction = 'decode';
+        state.transMode = 'rail';
+        state.railCount = 2;
+        state.railOffset = 0;
+        state.input = 'WECRLTEERDSOEEFEAOCAIVDEN';
+      }
+    }
+  };
+
+  function getCipherMysteries(cipherId) {
+    return [SAMPLE_MYSTERIES[cipherId], EXTRA_MYSTERIES[cipherId]].filter(Boolean);
+  }
+
+  function loadCipherMystery(cipherId, index) {
+    const list = getCipherMysteries(cipherId);
+    if (!list.length) return;
+    const idx = ((index % list.length) + list.length) % list.length;
+    const m = list[idx];
+    state.activeSampleIdx = idx;
+    state.activeSample = m;
+    state.hintVisible = false;
+    m.setup();
+    document.getElementById('main-input').value = state.input;
+    renderWorkspace();
+  }
 
   /* ==================== CRYPTOGRAPHY ENGINES ==================== */
   function mod(n, m) {
@@ -2702,12 +2932,12 @@
 
     // 3 Cipher Names — stacked cleanly in the wider lower chamber
     ctx.fillStyle = g.palette.ink;
-    ctx.globalAlpha = 0.86;
-    const lowerStartY = dividerY + 26;
-    const lowerStep = 23;
+    ctx.globalAlpha = 0.92;
+    const lowerStartY = dividerY + 28;
+    const lowerStep = 27;
     g.ciphers.forEach((cipher, ci) => {
       const yPos = lowerStartY + ci * lowerStep;
-      drawFittedText(cipher.name, 256, yPos, safeWidthAtY(yPos), 12.5, '"Space Mono", monospace');
+      drawFittedText(cipher.name, 256, yPos, safeWidthAtY(yPos), 15.5, '"Space Mono", monospace');
     });
     ctx.globalAlpha = 1;
 
@@ -2719,7 +2949,10 @@
   let hoveredFace = -1;
   let isDragging = false, dragMoved = false, prevPtr = { x: 0, y: 0 };
   let vel = { x: 0.004, y: 0.006 };
-  let camZoom = 4.6, targetCamZoom = 4.6;
+  let camZoom = 4.6, targetCamZoom = 4.6, hubDesiredZoom = 4.6;
+  let fallbackZoom = 1.0;
+  const activePointers = new Map();
+  let pinchStartDist = 0, pinchStartZoom = 4.6, wasPinching = false;
   let targetQuat = null;
   let animLocked = false;
 
@@ -2848,16 +3081,46 @@
       return hits.length ? hits[0].object.userData.faceIdx : -1;
     }
 
+    function getPinchDistance() {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+
     hubCanvas.addEventListener('pointerdown', e => {
       if (state.view !== 'hub') return;
-      isDragging = true;
-      dragMoved = false;
-      prevPtr = { x: e.clientX, y: e.clientY };
-      hubCanvas.setPointerCapture(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { hubCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+      if (activePointers.size === 1) {
+        isDragging = true;
+        dragMoved = false;
+        wasPinching = false;
+        prevPtr = { x: e.clientX, y: e.clientY };
+      } else if (activePointers.size === 2) {
+        isDragging = false;
+        dragMoved = true;
+        wasPinching = true;
+        pinchStartDist = getPinchDistance();
+        pinchStartZoom = hubDesiredZoom;
+      }
     });
 
     hubCanvas.addEventListener('pointermove', e => {
       if (state.view !== 'hub') return;
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+
+      if (activePointers.size >= 2) {
+        const dist = getPinchDistance();
+        if (pinchStartDist > 8 && dist > 8) {
+          const ratio = pinchStartDist / dist;
+          hubDesiredZoom = Math.max(2.3, Math.min(9.5, pinchStartZoom * ratio));
+        }
+        return;
+      }
+
       if (isDragging) {
         const dx = e.clientX - prevPtr.x;
         const dy = e.clientY - prevPtr.y;
@@ -2874,17 +3137,44 @@
       }
     });
 
-    hubCanvas.addEventListener('pointerup', e => {
-      if (state.view !== 'hub') return;
-      isDragging = false;
-      if (!dragMoved) {
-        e.preventDefault();
-        const f = pickFace(e.clientX, e.clientY);
-        if (f >= 0) setTimeout(() => { if (state.view === 'hub') zoomToFace(f); }, 20);
-      }
-    });
+    function handleThreePointerEnd(e) {
+      activePointers.delete(e.pointerId);
+      try { hubCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
 
+      if (state.view !== 'hub') {
+        isDragging = false;
+        return;
+      }
+
+      if (activePointers.size === 1) {
+        const remaining = Array.from(activePointers.values())[0];
+        prevPtr = { x: remaining.x, y: remaining.y };
+        isDragging = true;
+        dragMoved = true;
+        return;
+      }
+
+      if (activePointers.size === 0) {
+        isDragging = false;
+        const shouldTap = e.type === 'pointerup' && !dragMoved && !wasPinching;
+        wasPinching = false;
+        pinchStartDist = 0;
+        if (shouldTap) {
+          e.preventDefault();
+          const f = pickFace(e.clientX, e.clientY);
+          if (f >= 0) setTimeout(() => { if (state.view === 'hub') zoomToFace(f); }, 20);
+        }
+      }
+    }
+
+    hubCanvas.addEventListener('pointerup', handleThreePointerEnd);
+    hubCanvas.addEventListener('pointercancel', handleThreePointerEnd);
     hubCanvas.addEventListener('pointerleave', () => setHoveredFace(-1));
+    hubCanvas.addEventListener('wheel', e => {
+      if (state.view !== 'hub') return;
+      e.preventDefault();
+      hubDesiredZoom = Math.max(2.3, Math.min(9.5, hubDesiredZoom + e.deltaY * 0.004));
+    }, { passive: false });
 
     window.addEventListener('resize', () => {
       const nw = hubWrap.clientWidth || window.innerWidth;
@@ -2909,8 +3199,9 @@
         tetraGroup.quaternion.slerp(targetQuat, 0.11);
         camZoom += (targetCamZoom - camZoom) * 0.11;
       } else if (state.view === 'hub') {
-        camZoom += (4.6 - camZoom) * 0.11;
-        if (!isDragging) {
+        const lerpRate = activePointers.size >= 2 ? 0.38 : 0.14;
+        camZoom += (hubDesiredZoom - camZoom) * lerpRate;
+        if (!isDragging && activePointers.size < 2) {
           const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
           const idleY = reduced ? 0 : 0.0022;
           vel.x *= 0.94;
@@ -2973,13 +3264,37 @@
       return !(hasNeg && hasPos);
     }
 
+    function getPinchDist2D() {
+      const pts = Array.from(activePointers.values());
+      if (pts.length < 2) return 0;
+      return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+
     hubCanvas.addEventListener('pointerdown', e => {
       if (state.view !== 'hub') return;
-      isDragging = true; dragMoved = false;
-      prevPtr = { x: e.clientX, y: e.clientY };
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { hubCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+      if (activePointers.size === 1) {
+        isDragging = true; dragMoved = false; wasPinching = false;
+        prevPtr = { x: e.clientX, y: e.clientY };
+      } else if (activePointers.size === 2) {
+        isDragging = false; dragMoved = true; wasPinching = true;
+        pinchStartDist = getPinchDist2D();
+        pinchStartZoom = fallbackZoom;
+      }
     });
     hubCanvas.addEventListener('pointermove', e => {
       if (state.view !== 'hub') return;
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (activePointers.size >= 2) {
+        const dist = getPinchDist2D();
+        if (pinchStartDist > 8 && dist > 8) {
+          fallbackZoom = Math.max(0.45, Math.min(1.9, pinchStartZoom * (dist / pinchStartDist)));
+        }
+        return;
+      }
       if (isDragging) {
         const dx = e.clientX - prevPtr.x;
         const dy = e.clientY - prevPtr.y;
@@ -2997,22 +3312,42 @@
         setHoveredFace(hit);
       }
     });
-    hubCanvas.addEventListener('pointerup', e => {
-      if (state.view !== 'hub') return;
-      isDragging = false;
-      if (!dragMoved) {
-        e.preventDefault();
-        const rect = hubCanvas.getBoundingClientRect();
-        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-        for (const f of lastDrawnFaces) {
-          if (ptInTri(mx, my, f.pts[0], f.pts[1], f.pts[2])) {
-            const targetIdx = f.idx;
-            setTimeout(() => { if (state.view === 'hub') zoomToFace(targetIdx); }, 20);
-            break;
+    function handle2DPointerEnd(e) {
+      activePointers.delete(e.pointerId);
+      try { hubCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (state.view !== 'hub') { isDragging = false; return; }
+      if (activePointers.size === 1) {
+        const rem = Array.from(activePointers.values())[0];
+        prevPtr = { x: rem.x, y: rem.y };
+        isDragging = true; dragMoved = true;
+        return;
+      }
+      if (activePointers.size === 0) {
+        isDragging = false;
+        const shouldTap = e.type === 'pointerup' && !dragMoved && !wasPinching;
+        wasPinching = false;
+        pinchStartDist = 0;
+        if (shouldTap) {
+          e.preventDefault();
+          const rect = hubCanvas.getBoundingClientRect();
+          const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+          for (const f of lastDrawnFaces) {
+            if (ptInTri(mx, my, f.pts[0], f.pts[1], f.pts[2])) {
+              const targetIdx = f.idx;
+              setTimeout(() => { if (state.view === 'hub') zoomToFace(targetIdx); }, 20);
+              break;
+            }
           }
         }
       }
-    });
+    }
+    hubCanvas.addEventListener('pointerup', handle2DPointerEnd);
+    hubCanvas.addEventListener('pointercancel', handle2DPointerEnd);
+    hubCanvas.addEventListener('wheel', e => {
+      if (state.view !== 'hub') return;
+      e.preventDefault();
+      fallbackZoom = Math.max(0.45, Math.min(1.9, fallbackZoom - e.deltaY * 0.001));
+    }, { passive: false });
 
     function loop2D() {
       requestAnimationFrame(loop2D);
@@ -3021,8 +3356,8 @@
       const h = hubWrap.clientHeight || window.innerHeight;
       ctx.clearRect(0, 0, w, h);
 
-      if (state.view === 'hub' && !isDragging) fallbackRot.y += 0.004;
-      const scale = Math.min(w, h) * (state.view === 'face-zoom' ? 0.34 : 0.22);
+      if (state.view === 'hub' && !isDragging && activePointers.size < 2) fallbackRot.y += 0.004;
+      const scale = Math.min(w, h) * (state.view === 'face-zoom' ? 0.34 : 0.22 * fallbackZoom);
       const rVerts = TETRA_VERTS.map(v => rotatePt(v, fallbackRot.x, fallbackRot.y));
       const proj = rVerts.map(([x, y, z]) => {
         const pz = 4.5 - z;
@@ -3151,6 +3486,9 @@
   let zoomPointerTimer = null;
 
   function zoomToFace(faceIdx) {
+    activePointers.clear();
+    isDragging = false;
+    wasPinching = false;
     state.view = 'face-zoom';
     state.activeGroupIdx = faceIdx;
     zoomOpenedAt = performance.now();
@@ -3205,6 +3543,9 @@
 
   function zoomOutToHub() {
     if (zoomPointerTimer) clearTimeout(zoomPointerTimer);
+    activePointers.clear();
+    isDragging = false;
+    wasPinching = false;
     zoomOverlayEl.style.pointerEvents = '';
     state.view = 'hub';
     state.activeGroupIdx = null;
@@ -3403,6 +3744,26 @@
       mb.classList.add('visible');
       document.getElementById('mystery-title').textContent = `Mystery: ${state.activeSample.title}`;
       document.getElementById('mystery-story').textContent = state.activeSample.story;
+      const list = getCipherMysteries(id);
+      const nextBtn = document.getElementById('mystery-next-btn');
+      if (nextBtn) {
+        nextBtn.style.display = list.length > 1 ? 'inline-flex' : 'none';
+        nextBtn.textContent = `Sample ${(state.activeSampleIdx || 0) + 1}/${list.length} ↻`;
+      }
+      const ppPrompt = document.getElementById('mystery-pigpen-prompt');
+      if (ppPrompt) {
+        if (id === 'pigpen') {
+          ppPrompt.style.display = 'flex';
+          ppPrompt.innerHTML = state.activeSample.target.toUpperCase().split('').map(ch => {
+            if (ch === ' ') return '<span style="width:16px;display:inline-block;"></span>';
+            if (/[A-Z]/.test(ch)) return `<span style="display:inline-flex;padding:3px;border-radius:6px;background:var(--surface);">${pigpenSvg(ch, 24)}</span>`;
+            return '';
+          }).join('');
+        } else {
+          ppPrompt.style.display = 'none';
+          ppPrompt.innerHTML = '';
+        }
+      }
       const hb = document.getElementById('mystery-hint-box');
       hb.style.display = state.hintVisible ? 'block' : 'none';
       hb.innerHTML = `<strong>Clue:</strong> ${state.activeSample.hint}`;
@@ -3421,11 +3782,13 @@
     if (state.activeSample && state.direction === 'decode') {
       const cleanOut = cleanAZ(result.output);
       const cleanTarget = cleanAZ(state.activeSample.target);
-      const matched = (id === 'polybius' || id === 'playfair')
+      const matched = (id === 'polybius')
         ? cleanOut.replace(/J/g, 'I').replace(/X$/, '') === cleanTarget.replace(/J/g, 'I')
-        : (id === 'baconian' && state.baconVariant === 24)
-          ? cleanOut.replace(/J/g, 'I').replace(/V/g, 'U') === cleanTarget.replace(/J/g, 'I').replace(/V/g, 'U')
-          : cleanOut === cleanTarget;
+        : (id === 'playfair')
+          ? cleanOut.replace(/J/g, 'I').replace(/X/g, '') === cleanTarget.replace(/J/g, 'I').replace(/X/g, '')
+          : (id === 'baconian' && state.baconVariant === 24)
+            ? cleanOut.replace(/J/g, 'I').replace(/V/g, 'U') === cleanTarget.replace(/J/g, 'I').replace(/V/g, 'U')
+            : cleanOut === cleanTarget;
 
       const solvedPill = document.getElementById('mystery-solved-pill');
       if (matched) {
@@ -4314,13 +4677,12 @@
   document.getElementById('mode-analyst-btn').onclick = () => { store.mode = 'cryptanalyst'; saveStore(); renderWorkspace(); };
 
   document.getElementById('load-mystery-btn').onclick = () => {
-    const m = SAMPLE_MYSTERIES[state.activeCipherId];
-    if (!m) return;
-    state.activeSample = m;
-    state.hintVisible = false;
-    m.setup();
-    document.getElementById('main-input').value = state.input;
-    renderWorkspace();
+    const nextIdx = state.activeSample ? ((state.activeSampleIdx || 0) + 1) : 0;
+    loadCipherMystery(state.activeCipherId, nextIdx);
+  };
+
+  document.getElementById('mystery-next-btn').onclick = () => {
+    loadCipherMystery(state.activeCipherId, (state.activeSampleIdx || 0) + 1);
   };
 
   document.getElementById('mystery-hint-btn').onclick = () => {
